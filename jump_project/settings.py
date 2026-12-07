@@ -34,12 +34,9 @@ DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = [
     'localhost',
     '127.0.0.1',
-    '103.163.138.124',
-    'www.jakartaurologymedicalupdate.com',
-    'jakartaurologymedicalupdate.com',
-    '192.168.0.116',
-    'jakartaurologymedicalupdate.id',
-    'mail.jakartaurologymedicalupdate.com',
+    'urology-jump.com',
+    'www.urology-jump.com',
+    'mail.urology-jump.com',
 ]
 
 # Application definition
@@ -190,7 +187,7 @@ else:
 
 AUTH_USER_MODEL = "accounts.CustomUser"
 
-CSRF_TRUSTED_ORIGINS = ["https://jakartaurologymedicalupdate.com", "https://www.jakartaurologymedicalupdate.com"]
+CSRF_TRUSTED_ORIGINS = ["https://urology-jump.com", "https://www.urology-jump.com"]
 
 LOGIN_REDIRECT_URL = "seminar_list"
 LOGOUT_REDIRECT_URL = "seminar_list"
@@ -201,7 +198,7 @@ LOGOUT_REDIRECT_URL = "seminar_list"
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-DEFAULT_FROM_EMAIL = "admin@jakartaurologymedicalupdate.com"
+DEFAULT_FROM_EMAIL = "admin@urology-jump.com"
 EMAIL_HOST = env.str('EMAIL_HOST')
 EMAIL_PORT = 465
 EMAIL_USE_SSL = True
@@ -213,7 +210,7 @@ AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
 
 SITE_ID = 1
-SITE_DOMAIN = env.str("SITE_DOMAIN", default="jakartaurologymedicalupdate.com")
+SITE_DOMAIN = env.str("SITE_DOMAIN", default="urology-jump.com")
 SITE_NAME = env.str("SITE_NAME", default=SITE_DOMAIN)
 
 if env.bool("DEBUG", default=False) == False:
