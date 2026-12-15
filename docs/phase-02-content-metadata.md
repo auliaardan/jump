@@ -56,8 +56,10 @@ dedicated pages remain available.
   primary key. An existing landing page limits the homepage to its explicit
   welcoming selection, including an empty one. Only a missing landing page
   falls back to all published speeches. About always shows all eligible
-  published addresses. The light dialog retains full text and the cards retain
-  photographs.
+  published addresses. Both pages now show the full text and portrait inline.
+  Migration 0006 adds an optional quote (TextField, blank=True, default="").
+  Editors supply this separately in admin. Existing addresses retain an empty
+  quote and no speech text is extracted.
 * Blank text and Sample Description are ignored after trimming, without
   updating stored values. Venue requires a name, image or valid HTTP(S)
   booking URL. Contacts require a Django-valid email or a WhatsApp number

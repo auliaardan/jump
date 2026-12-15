@@ -1484,31 +1484,11 @@ h3 {
 .optional-section .head {
   margin-bottom: 32px;
 }
-.welcome-grid,
 .faculty-grid,
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-}
-.welcome-card {
-  background: linear-gradient(145deg, #1c3034, #122025 58%);
-  border: 1px solid #b6d2ca26;
-  border-top: 2px solid #e9a05b;
-  border-radius: 15px;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.welcome-card:nth-child(even) {
-  border-top-color: #67b1ad;
-}
-.person-head {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
 }
 .person-photo {
   width: 112px;
@@ -1527,45 +1507,78 @@ h3 {
   background: radial-gradient(ellipse at top, #2a4b4b, #13242a);
   font-weight: 300;
 }
-.person-head h3 {
-  font-size: 22px;
-  line-height: 1.2;
-  margin: 8px 0;
-}
-.person-head p {
-  font-size: 13px;
-  color: #b9c9c7;
-}
-.welcome-quote {
-  margin: 24px 0 14px;
-  padding: 14px 16px;
-  background: #ffffff06;
-  border-left: 2px solid #ffb75c;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.55;
-}
-.speech-body {
-  white-space: pre-wrap;
-  font-size: 15px;
-  color: #c2d0cd;
-  line-height: 1.8;
-  margin: 12px 0 23px;
+.welcome-address {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: clamp(40px, 7vw, 112px);
+  align-items: start;
+  padding-top: clamp(36px, 5vw, 76px);
+  border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.speech-sign {
-  border-top: 1px solid var(--line);
-  padding-top: 17px;
-  margin-top: auto;
-  font-size: 13px;
+.welcome-address + .welcome-address {
+  margin-top: clamp(56px, 7vw, 100px);
 }
+.welcome-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
+  object-position: left center;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+.welcome-speaker h3 {
+  font-size: clamp(1.5rem, 2.2vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+.welcome-speaker p,
 .speech-sign span {
   display: block;
-  color: #9db7b5;
-  font-size: 11px;
-  margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: #b2c8c6;
+  margin-top: 7px;
+}
+.welcome-copy {
+  max-width: 46rem;
+}
+.welcome-quote {
+  margin: 0 0 30px;
+  color: var(--gold);
+  font: italic 400 clamp(1.6rem, 2.65vw, 2.65rem)/1.24 Georgia, serif;
+  letter-spacing: -0.025em;
+}
+.welcome-quote span {
+  display: block;
+  font: 6rem/0.8 Georgia, serif;
+  height: 0.55em;
+  color: var(--orange);
+}
+.welcome-quote::after {
+  content: "";
+  display: block;
+  margin-top: 28px;
+  width: 68px;
+  height: 2px;
+  background: var(--accent);
+}
+.speech-body {
+  color: #d1dedb;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  line-height: 1.8;
+}
+.speech-body p + p {
+  margin-top: 1.1em;
+}
+.speech-sign {
+  margin-top: 32px;
+  padding-left: 18px;
+  border-left: 2px solid var(--orange);
+}
+.speech-sign span {
+  font-size: 0.92rem;
+  margin-top: 3px;
 }
 .faculty-tools {
   display: flex;
@@ -1772,21 +1785,19 @@ h3 {
   }
 }
 @media (max-width: 780px) {
-  .welcome-grid,
   .info-grid {
     grid-template-columns: 1fr;
   }
-  .welcome-card {
-    padding: 20px;
+  .welcome-address {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .welcome-portrait {
+    width: min(100%, 320px);
+    margin-bottom: 20px;
   }
   .person-photo {
     width: 83px;
-  }
-  .person-head {
-    gap: 13px;
-  }
-  .person-head h3 {
-    font-size: 19px;
   }
   .faculty-card .person-photo {
     height: 160px;

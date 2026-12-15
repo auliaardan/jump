@@ -1,20 +1,32 @@
 {% if welcoming_speeches %}
-<section class="section optional-section section-rule" id="welcome"><div class="wrap">
-  <div class="eyebrow">Welcome addresses</div><div class="head"><h2>A warm<br><em>welcome.</em></h2></div>
-  <div class="welcome-grid">
+<section class="section optional-section section-rule" id="welcome">
+  <div class="wrap">
+    <div class="eyebrow">Welcome addresses</div>
+    <div class="head"><h2>A warm <em>welcome.</em></h2></div>
     {% for person in welcoming_speeches %}
-    <article class="welcome-card">
-      <div class="person-head">
-        {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
-        <div><h3>{{ person.name }}</h3>{% if person.title %}<p>{{ person.title }}</p>{% endif %}</div>
+    <article class="welcome-address" aria-labelledby="speaker-{{ person.pk }}">
+      <header class="welcome-speaker">
+        {% if person.image %}
+          <img class="welcome-portrait" loading="lazy" src="{{ person.image.url }}" alt="{{ person.name }}">
+        {% endif %}
+        <h3 id="speaker-{{ person.pk }}">{{ person.name }}</h3>
+        {% if person.title %}<p>{{ person.title }}</p>{% endif %}
+      </header>
+      <div class="welcome-copy">
+        {% if person.quote %}
+        <blockquote class="welcome-quote">
+          <span aria-hidden="true">“</span>
+          {{ person.quote|linebreaksbr }}
+        </blockquote>
+        {% endif %}
+        <div class="speech-body">{{ person.speech|linebreaks }}</div>
+        <footer class="speech-sign">
+          <strong>{{ person.name }}</strong>
+          {% if person.title %}<span>{{ person.title }}</span>{% endif %}
+        </footer>
       </div>
-      <p class="welcome-quote">{{ person.speech|truncatewords:45 }}</p>
-      <button class="textlink" data-dialog="speech-{{ person.pk }}">Read address <span class="ne" aria-hidden="true">→</span></button>
-      <dialog id="speech-{{ person.pk }}"><form method="dialog"><button aria-label="Close">×</button></form>
-        <h3>{{ person.name }}</h3>{% if person.title %}<p>{{ person.title }}</p>{% endif %}{{ person.speech|linebreaks }}
-      </dialog>
     </article>
     {% endfor %}
   </div>
-</div></section>
+</section>
 {% endif %}

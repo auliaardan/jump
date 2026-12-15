@@ -33,7 +33,7 @@ def public_speeches(landing=None):
     speeches = source.filter(is_published=True).order_by("display_order", "pk")
     return [
         {"pk": person.pk, "name": text(person.name), "title": text(person.title),
-         "image": person.image, "speech": person.speech}
+         "image": person.image, "quote": person.quote.strip(), "speech": person.speech}
         for person in speeches if text(person.name) and text(person.speech)
     ]
 

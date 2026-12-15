@@ -94,13 +94,46 @@ class ContentPublicationTests(TestCase):
         self.assertNotContains(page, "Other chair")
         self.assertNotContains(page, "Draft chair")
         self.assertContains(page, "chair.jpg")
-        self.assertContains(page, f'<dialog id="speech-{first.pk}">')
-        self.assertContains(page, address)
+        self.assertNotContains(page, "<dialog")
+        self.assertNotContains(page, "Read address")
+        self.assertContains(page, f'<div class="speech-body"><p>{address}</p></div>', count=2)
+        self.assertContains(page, '<footer class="speech-sign">', count=2)
+        self.assertContains(page, "<strong>First chair</strong>")
+        self.assertContains(page, "<span>Chair</span>", count=2)
         html = page.content.decode()
         self.assertLess(html.index("First chair"), html.index("Second chair"))
         about = self.page("about_us")
         self.assertContains(about, "Other chair")
         self.assertNotContains(about, "Draft chair")
+
+    def test_inline_quote_paragraphs_and_optional_portrait(self):
+        speaker = WelcomingSpeech.objects.create(
+            name="First speaker", title="President", quote="  Research & practice  ",
+            speech="Dear guests,\nWelcome.\n\nOur final paragraph.", image="about_us/portrait.jpg",
+            is_published=True,
+        )
+        for route in ("seminar_list", "about_us"):
+            page = self.page(route)
+            self.assertContains(page, '<blockquote class="welcome-quote">', count=1)
+            self.assertContains(page, "Research &amp; practice")
+            self.assertContains(page, speaker.image.url)
+            self.assertContains(page, "<p>Dear guests,<br>Welcome.</p>")
+            self.assertContains(page, "<p>Our final paragraph.</p>")
+            html = page.content.decode()
+            self.assertLess(html.index("Research &amp; practice"), html.index("Dear guests,"))
+            self.assertLess(html.index("Our final paragraph."), html.index('<footer class="speech-sign">'))
+
+        for quote in ("", "  \n  "):
+            WelcomingSpeech.objects.filter(pk=speaker.pk).update(quote=quote, image="")
+            page = self.page()
+            self.assertNotContains(page, "welcome-quote")
+            self.assertNotContains(page, "welcome-portrait")
+            self.assertContains(page, "Our final paragraph.")
+        WelcomingSpeech.objects.filter(pk=speaker.pk).update(quote="Private quotation", is_published=False)
+        for route in ("seminar_list", "about_us"):
+            page = self.page(route)
+            self.assertNotContains(page, "Private quotation")
+            self.assertNotContains(page, "Our final paragraph.")
 
     def test_homepage_flags_are_independent_of_dedicated_pages(self):
         landing = landing_page.objects.create()

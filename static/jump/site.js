@@ -17,6 +17,11 @@
     button.onclick = () =>
       document.getElementById(button.dataset.dialog).showModal();
   }
+  for (const portrait of all(".welcome-portrait")) {
+    portrait.addEventListener("error", () => portrait.remove());
+    if (portrait.complete && !portrait.naturalWidth) portrait.remove();
+  }
+
   const search = document.querySelector(".faculty-search");
   if (search) {
     const faculty = all(".faculty-card");
