@@ -11,7 +11,12 @@
   {% if ticket.qr_image %}<img src="{{ ticket.qr_image.url }}" alt="Ticket QR code">{% else %}<p>QR code unavailable. Please contact the committee.</p>{% endif %}
   <small>{{ ticket.pk }}</small>
   <p><b>{{ ticket.attendee_name|default:order.user.nama_lengkap }}</b><br>{{ item.ticket_category.name }}</p>
-  {% if user.is_staff and not ticket.checked_in %}<a class="btn btn-primary" href="{% url 'staff_checkin' ticket.pk %}">Check in attendee</a>{% endif %}
+  {% if user.is_staff and not ticket.checked_in %}
+    <form method="post" action="{% url 'staff_checkin' ticket.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Check in attendee</button>
+    </form>
+  {% endif %}
 </article>
 <a href="{% url 'my_tickets' %}">← My tickets</a>
 {% endblock %}

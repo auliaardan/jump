@@ -786,10 +786,12 @@ class Ticket(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def mark_checked_in(self):
-        if not self.checked_in:
-            self.checked_in = True
-            self.checked_in_at = timezone.now()
-            self.save(update_fields=["checked_in", "checked_in_at"])
+        """Return True only for the request that recorded first attendance."""
+        updated = Ticket.objects.filter(pk=self.pk, checked_in=False).update(
+            checked_in=True, checked_in_at=timezone.now(),
+        )
+        self.refresh_from_db(fields=["checked_in", "checked_in_at"])
+        return bool(updated)
 
     def get_absolute_url(self):
         return reverse("ticket_booked_detail", kwargs={"ticket_id": self.id})

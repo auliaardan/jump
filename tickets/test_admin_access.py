@@ -1,10 +1,11 @@
 """Exercise staff-only routes through Django's request middleware."""
 from contextlib import contextmanager
 from io import BytesIO
+from uuid import uuid4
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from openpyxl import load_workbook
@@ -210,10 +211,59 @@ class AdministrativeAccessTests(StaffAccessTests):
         self.assertFalse(self.abstract.accepted_email_sent)
 
     def test_staff_checkin(self):
-        # The existing attendance template links directly to this state-changing GET.
-        url = self.check_access("staff_checkin", args=(self.ticket.pk,))
-        response = self.client.get(url)
+        url = self.check_access("staff_checkin", args=(self.ticket.pk,), payload=dict)
+        response = self.client.post(url)
+        self.assertTemplateUsed(response, "tickets/checkin_result.html")
+        self.assertFalse(response.context["was_already_checked_in"])
         self.assertEqual(response.status_code, 200)
         self.ticket.refresh_from_db()
         self.assertTrue(self.ticket.checked_in)
         self.assertIsNotNone(self.ticket.checked_in_at)
+        first = self.ticket.checked_in_at
+        retry = self.client.post(url)
+        self.assertTrue(retry.context["was_already_checked_in"])
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.checked_in_at, first)
+
+        report = self.client.get(reverse("attendance_detail", args=[self.seminar.pk]), {"status": "checked_in"})
+        self.assertEqual(report.context["checked_in"], 1)
+        self.assertEqual(list(report.context["tickets"]), [self.ticket])
+        sheet = self.workbook(reverse("attendance_export_xlsx", args=[self.seminar.pk])).active
+        self.assertEqual(sheet["F2"].value, "YES")
+
+    def assert_not_checked_in(self):
+        self.ticket.refresh_from_db()
+        self.assertFalse(self.ticket.checked_in)
+        self.assertIsNone(self.ticket.checked_in_at)
+
+    def test_staff_checkin_preview_and_get_are_read_only(self):
+        self.client.force_login(self.staff)
+        detail = self.ticket.get_absolute_url()
+        self.assertEqual(detail, reverse("ticket_booked_detail", args=[self.ticket.pk]))
+        self.assertTrue(detail.endswith(f"/ticket/booked/{self.ticket.pk}/"))
+        action = reverse("staff_checkin", args=[self.ticket.pk])
+        for url in (detail, reverse("attendance_detail", args=[self.seminar.pk])):
+            page = self.client.get(url)
+            self.assertContains(page, f'method="post" action="{action}"')
+            self.assertContains(page, 'name="csrfmiddlewaretoken"')
+            self.assert_not_checked_in()
+        self.assertEqual(self.client.get(action).status_code, 405)
+        self.assert_not_checked_in()
+
+    def test_staff_checkin_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.staff)
+        url = reverse("staff_checkin", args=[self.ticket.pk])
+        page = client.get(self.ticket.get_absolute_url())
+        for data in ({}, {"csrfmiddlewaretoken": "invalid"}):
+            self.assertEqual(client.post(url, data).status_code, 403)
+            self.assert_not_checked_in()
+        token = page.cookies["csrftoken"].value
+        self.assertEqual(client.post(url, {"csrfmiddlewaretoken": token}).status_code, 200)
+        self.ticket.refresh_from_db()
+        self.assertTrue(self.ticket.checked_in)
+
+    def test_staff_checkin_unknown_ticket(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.post(reverse("staff_checkin", args=[uuid4()])).status_code, 404)
+        self.assert_not_checked_in()

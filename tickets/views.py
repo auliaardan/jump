@@ -975,12 +975,11 @@ def ticket_booked_detail(request, ticket_id):
 
 
 @staff_member_required
+@require_POST
 def staff_checkin(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
 
-    was_already_checked_in = ticket.checked_in
-    if not was_already_checked_in:
-        ticket.mark_checked_in()
+    was_already_checked_in = not ticket.mark_checked_in()
 
     return render(request, "tickets/checkin_result.html", {
         "ticket": ticket,

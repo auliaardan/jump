@@ -97,9 +97,10 @@
                                 Open Ticket
                             </a>
                             {% if request.user.is_staff and not t.checked_in %}
-                                <a class="btn btn-success btn-sm" href="{% url 'staff_checkin' t.id %}">
-                                    Check-in
-                                </a>
+                                <form class="d-inline" method="post" action="{% url 'staff_checkin' t.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-sm">Check-in</button>
+                                </form>
                             {% endif %}
                         </td>
                     </tr>
