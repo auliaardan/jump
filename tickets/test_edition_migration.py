@@ -117,3 +117,64 @@ class EditionMigrationTests(TestCase):
         restored = self.migrate(previous)
         self.db.check_constraints()
         self.assertEqual(all_rows(restored), before)
+
+    def test_content_metadata_forward_and_rollback(self):
+        previous = "0004_programme_metadata"
+        old = self.migrate(previous)
+        transactions = self.seed(old)
+
+        def rows(apps, model):
+            return apps.get_model("tickets", model).objects.using(self.alias)
+
+        rows(old, "Seminar").update(short_title="Legacy", subtitle="Study", display_order=7,
+                                     is_published=True, registration_opens_at=timezone.now())
+        rows(old, "TicketCategory").update(display_order=5, is_published=True)
+        edition = rows(old, "ConferenceEdition").create(year=2026, name="Legacy", is_published=True)
+        rows(old, "ConferenceSiteSettings").update(active_edition_id=edition.pk)
+        symposium = rows(old, "seminars_page").create()
+        rows(old, "SymposiumFaculty").create(
+            symposium_page_id=symposium.pk, name="Faculty", title="Professor",
+            image="seminars_page/faculties/old.jpg", display_order=17,
+        )
+        sponsor = rows(old, "Sponsor").create(
+            name="Partner", category="Medium", image="sponsor_images/logo.jpg",
+            banner="sponsor_banner_images/banner.jpg", youtube_video_id="samplevideo",
+        )
+        speech = rows(old, "WelcomingSpeech").create(
+            name="Chair", title="Director", speech="Full historical address", image="about_us/chair.jpg",
+        )
+        landing = rows(old, "landing_page").create(image_section_one="landingpage_images/main.jpg")
+        landing.sponsor.add(sponsor)
+        landing.welcoming.add(speech)
+
+        def snapshot(apps):
+            data = transactions(apps)
+            for model in ("ConferenceEdition", "ConferenceSiteSettings", "seminars_page", "SymposiumFaculty",
+                          "Sponsor", "WelcomingSpeech", "landing_page"):
+                data[model] = list(rows(apps, model).order_by("pk").values())
+            for relation in ("sponsor", "welcoming"):
+                through = getattr(apps.get_model("tickets", "landing_page"), relation).through
+                data[relation] = list(through.objects.using(self.alias).order_by("pk").values())
+                self.assertEqual(len(data[relation]), 1)
+            return data
+
+        before = snapshot(old)
+        new = self.migrate("0005_content_metadata")
+        self.db.check_constraints()
+        expected = deepcopy(before)
+        for model in ("Sponsor", "WelcomingSpeech"):
+            expected[model][0].update(display_order=0, is_published=True)
+        expected["SymposiumFaculty"][0].update(institution="", scientific_category="", role="", is_published=True)
+        expected["landing_page"][0].update(
+            show_welcoming_speeches=True, show_faculty=True, show_venue=True,
+            show_contacts=True, show_sponsors=True, show_booklet=True,
+        )
+        self.assertEqual(snapshot(new), expected)
+        with transaction.atomic(using=self.alias):
+            for model in ("Sponsor", "WelcomingSpeech", "SymposiumFaculty"):
+                fields = {"symposium_page_id": symposium.pk} if model == "SymposiumFaculty" else {}
+                self.assertFalse(rows(new, model).create(**fields).is_published)
+            transaction.set_rollback(True, using=self.alias)
+        restored = self.migrate(previous)
+        self.db.check_constraints()
+        self.assertEqual(snapshot(restored), before)

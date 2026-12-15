@@ -163,6 +163,11 @@ class seminars_page(models.Model):
 
 
 class SymposiumFaculty(models.Model):
+    institution = models.CharField(max_length=200, blank=True, default="")
+    scientific_category = models.CharField(max_length=120, blank=True, default="")
+    role = models.CharField(max_length=120, blank=True, default="")
+    is_published = models.BooleanField(default=False)
+
     symposium_page = models.ForeignKey(
         seminars_page,
         on_delete=models.CASCADE,
@@ -181,6 +186,9 @@ class SymposiumFaculty(models.Model):
 
 
 class WelcomingSpeech(models.Model):
+    display_order = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=False)
+
     title = models.TextField(blank=False, default="Sample Description")
     image = models.ImageField(upload_to='about_us/', )
     name = models.TextField(blank=False, default="Sample Description")
@@ -190,9 +198,10 @@ class WelcomingSpeech(models.Model):
         return f"{self.name}"
 
     def save(self, *args, **kwargs):
+        uploaded = self.image and not self.image._committed
         super().save(*args, **kwargs)
 
-        if self.image:
+        if uploaded:
             self.compress_image(self.image)
 
     def compress_image(self, image_field):
@@ -211,6 +220,9 @@ def delete_welcoming_image(sender, instance, **kwargs):
 
 
 class Sponsor(models.Model):
+    display_order = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=False)
+
     LARGE = 'Large'
     MEDIUM = 'Medium'
     SMALL = 'Small'
@@ -231,15 +243,14 @@ class Sponsor(models.Model):
         return f"{self.name}"
 
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
         image_fields = [
             self.image,
             self.banner,
         ]
-
-        for image_field in image_fields:
-            if image_field:
-                self.compress_image(image_field)
+        uploads = [image for image in image_fields if image and not image._committed]
+        super().save(*args, **kwargs)
+        for image_field in uploads:
+            self.compress_image(image_field)
 
     def compress_image(self, image_field):
         try:
@@ -258,6 +269,13 @@ def delete_sponsor_image(sender, instance, **kwargs):
 
 
 class landing_page(models.Model):
+    show_welcoming_speeches = models.BooleanField(default=True)
+    show_faculty = models.BooleanField(default=True)
+    show_venue = models.BooleanField(default=True)
+    show_contacts = models.BooleanField(default=True)
+    show_sponsors = models.BooleanField(default=True)
+    show_booklet = models.BooleanField(default=True)
+
     header_section_one = models.TextField(blank=False, default="Sample Description")
     text_section_one = models.TextField(blank=False, default="Sample Description")
     image_section_one = models.ImageField(upload_to='landingpage_images/', )
@@ -281,18 +299,16 @@ class landing_page(models.Model):
     sponsor = models.ManyToManyField(Sponsor, blank=True)
 
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-
         image_fields = [
             self.image_section_two_left,
             self.image_section_two_right,
             self.image_section_three_left,
             self.image_section_three_right
         ]
-
-        for image_field in image_fields:
-            if image_field:
-                self.compress_image(image_field)
+        uploads = [image for image in image_fields if image and not image._committed]
+        super().save(*args, **kwargs)
+        for image_field in uploads:
+            self.compress_image(image_field)
 
     def compress_image(self, image_field):
         img = Image.open(image_field.path)
