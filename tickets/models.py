@@ -1,7 +1,7 @@
 import os
 # models.py
 import uuid
-from datetime import date
+from datetime import date, datetime
 from io import BytesIO
 from django.urls import reverse
 
@@ -395,6 +395,30 @@ class Seminar(models.Model):
     location = models.CharField(max_length=200, null=True, blank=True, default="RSCM")
     category = models.CharField(max_length=8, choices=CATEGORY_CHOICES, default=SEMINAR)
 
+    short_title = models.CharField(max_length=120, blank=True, default="")
+    subtitle = models.CharField(max_length=255, blank=True, default="")
+    display_order = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=False)
+    registration_opens_at = models.DateTimeField(null=True, blank=True)
+    registration_closes_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def display_title(self):
+        return self.short_title.strip() or self.title
+
+    def clean(self):
+        super().clean()
+        opens, closes = self.registration_opens_at, self.registration_closes_at
+        # Field validation reports invalid dates. Compare only complete datetime pairs.
+        if isinstance(opens, datetime) and isinstance(closes, datetime):
+            zone = timezone.get_default_timezone()
+            if timezone.is_naive(opens):
+                opens = timezone.make_aware(opens, zone)
+            if timezone.is_naive(closes):
+                closes = timezone.make_aware(closes, zone)
+            if opens >= closes:
+                raise ValidationError({"registration_closes_at": "Closing must be after opening."})
+
     def __str__(self):
         return self.title
 
@@ -425,6 +449,8 @@ class TicketCategory(models.Model):
     available_seats = models.IntegerField(default=1)
     reserved_seats = models.IntegerField(default=0)
     booked_seats = models.IntegerField(default=0)
+    display_order = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.seminar.title} - {self.name}"
