@@ -1240,6 +1240,7 @@ def export_orders_for_seminar_view(request, seminar_id):
     return response
 
 
+@staff_member_required
 def export_scicom_submissions_excel(request):
     # Create a new workbook
     workbook = Workbook()
