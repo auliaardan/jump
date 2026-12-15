@@ -1,8 +1,8 @@
-{% if seminars.venue_image or seminars.venue_booking_link or seminars.venue_name and seminars.venue_name != 'Sample Description' %}
+{% if venue %}
 <section class="section section-rule" id="venue"><div class="wrap">
   <div class="eyebrow">Plan your visit</div><div class="head"><h2>Where we<br><em>meet.</em></h2>
-  <div><h3>{{ seminars.venue_name }}</h3>
-  {% if seminars.venue_booking_link %}<a class="textlink" href="{{ seminars.venue_booking_link }}">Venue booking <span class="ne" aria-hidden="true">→</span></a>{% endif %}</div></div>
-  {% if seminars.venue_image %}<img class="feature" loading="lazy" src="{{ seminars.venue_image.url }}" alt="{{ seminars.venue_name }}">{% endif %}
+  <div>{% if venue.name %}<h3>{{ venue.name }}</h3>{% endif %}
+  {% if venue.link %}<a class="textlink" href="{{ venue.link }}">Venue booking <span class="ne" aria-hidden="true">→</span></a>{% endif %}</div></div>
+  {% if venue.image %}<img class="feature" loading="lazy" src="{{ venue.image.url }}" alt="{{ venue.name }}">{% endif %}
 </div></section>
 {% endif %}

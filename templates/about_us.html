@@ -3,12 +3,14 @@
 {% block content %}
 <section class="section wrap">
   <div class="eyebrow">About JUMP</div><div class="head"><h2>Jakarta Urology<br><em>Medical Update.</em></h2>
-  <p class="copy">{{ about_us.text_section_one|linebreaksbr }}</p></div>
-  {% if about_us %}<h3>{{ about_us.header_section_two }}</h3>
-  <div class="info-grid">
-    <div class="info-card"><h3>{{ about_us.subheader_section_two_left }}</h3>{{ about_us.text_section_two_left|linebreaks }}</div>
-    <div class="info-card"><h3>{{ about_us.subheader_section_two_right }}</h3>{{ about_us.text_section_two_right|linebreaks }}</div>
-  </div>
+  {% if intro %}<p class="copy">{{ intro|linebreaksbr }}</p>{% endif %}</div>
+  {% if about_us %}
+  {% if heading %}<h3>{{ heading }}</h3>{% endif %}
+  {% if cards %}<div class="info-grid">
+    {% for title, body in cards %}
+      <div class="info-card">{% if title %}<h3>{{ title }}</h3>{% endif %}{{ body|linebreaks }}</div>
+    {% endfor %}
+  </div>{% endif %}
   <div class="gallery">
     {% if about_us.image_section_two_1 %}<img loading="lazy" src="{{ about_us.image_section_two_1.url }}" alt="JUMP conference">{% endif %}
     {% if about_us.image_section_two_2 %}<img loading="lazy" src="{{ about_us.image_section_two_2.url }}" alt="JUMP conference">{% endif %}

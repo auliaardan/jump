@@ -2,16 +2,31 @@
 <section class="section optional-section section-rule" id="faculty"><div class="wrap">
   <div class="eyebrow">Scientific directory</div>
   <div class="head"><h2>Meet our<br><em>faculty.</em></h2>
-    <input class="faculty-search" type="search" aria-label="Search faculty" placeholder="Search by name or title">
+    <input class="faculty-search" type="search" aria-label="Search faculty" placeholder="Search faculty, institutions or specialties" aria-controls="faculty-list">
   </div>
-  <div class="faculty-grid">
+  <div class="faculty-tools">
+    <div class="faculty-filters" role="group" aria-label="Scientific category">
+      <button type="button" class="faculty-filter active" data-category="" aria-pressed="true">All faculty</button>
+      {% for key, category in faculty_categories %}
+        <button type="button" class="faculty-filter" data-category="{{ key }}" aria-pressed="false">{{ category }}</button>
+      {% endfor %}
+      <button type="button" class="textlink" id="clear-faculty">Clear filters</button>
+    </div>
+  </div>
+  <div class="faculty-grid" id="faculty-list">
     {% for person in faculties %}
-    <article class="faculty-card">
+    <article class="faculty-card" data-category="{{ person.category_key }}">
       {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
-      <div class="faculty-copy"><h3>{{ person.name }}</h3><p class="small">{{ person.title }}</p></div>
+      <div class="faculty-copy">
+        <h3>{{ person.name }}</h3>
+        {% if person.title %}<p class="small">{{ person.title }}</p>{% endif %}
+        {% if person.institution %}<p>{{ person.institution }}</p>{% endif %}
+        {% if person.role %}<p>{{ person.role }}</p>{% endif %}
+        {% if person.scientific_category %}<p class="topic">{{ person.scientific_category }}</p>{% endif %}
+      </div>
     </article>
     {% endfor %}
   </div>
-  <p id="no-faculty" role="status" hidden>No matching faculty.</p>
+  <p id="no-faculty" role="status" hidden>No matching faculty. Try another search or clear filters.</p>
 </div></section>
 {% endif %}

@@ -6,12 +6,12 @@
     <article class="welcome-card">
       <div class="person-head">
         {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
-        <div><h3>{{ person.name }}</h3><p>{{ person.title }}</p></div>
+        <div><h3>{{ person.name }}</h3>{% if person.title %}<p>{{ person.title }}</p>{% endif %}</div>
       </div>
       <p class="welcome-quote">{{ person.speech|truncatewords:45 }}</p>
       <button class="textlink" data-dialog="speech-{{ person.pk }}">Read address <span class="ne" aria-hidden="true">→</span></button>
       <dialog id="speech-{{ person.pk }}"><form method="dialog"><button aria-label="Close">×</button></form>
-        <h3>{{ person.name }}</h3><p>{{ person.title }}</p>{{ person.speech|linebreaks }}
+        <h3>{{ person.name }}</h3>{% if person.title %}<p>{{ person.title }}</p>{% endif %}{{ person.speech|linebreaks }}
       </dialog>
     </article>
     {% endfor %}

@@ -17,19 +17,42 @@
     button.onclick = () =>
       document.getElementById(button.dataset.dialog).showModal();
   }
-  const faculty = all(".faculty-card");
-  document
-    .querySelector(".faculty-search")
-    ?.addEventListener("input", (event) => {
-      const term = event.target.value.toLowerCase().trim();
-      faculty.forEach(
-        (card) =>
-          (card.hidden = !card.textContent.toLowerCase().includes(term)),
-      );
+  const search = document.querySelector(".faculty-search");
+  if (search) {
+    const faculty = all(".faculty-card");
+    const filters = all(".faculty-filter");
+    let category = "";
+    function updateFaculty() {
+      const term = search.value.trim().toLowerCase();
+      for (const card of faculty) {
+        card.hidden =
+          (category !== "" && card.dataset.category !== category) ||
+          !card.textContent.toLowerCase().includes(term);
+      }
+      for (const button of filters) {
+        const selected = button.dataset.category === category;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      }
       document.querySelector("#no-faculty").hidden = faculty.some(
         (card) => !card.hidden,
       );
-    });
+    }
+    search.addEventListener("input", updateFaculty);
+    for (const button of filters) {
+      button.onclick = () => {
+        category = button.dataset.category;
+        updateFaculty();
+      };
+    }
+    document.querySelector("#clear-faculty").onclick = () => {
+      category = "";
+      search.value = "";
+      updateFaculty();
+      search.focus();
+    };
+    updateFaculty();
+  }
 
   const workshops = all(".work-item");
   if (workshops.length) {

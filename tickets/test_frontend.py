@@ -28,7 +28,7 @@ class ProgrammeTests(TestCase):
         Seminar.objects.filter(pk=event.pk).update(image="seminar_images/workshop.jpg")
         event.refresh_from_db()
         TicketCategory.objects.create(seminar=event, price=125000, available_seats=7)
-        WelcomingSpeech.objects.create(name="Test Chair", title="Chair", speech="Welcome to our event")
+        WelcomingSpeech.objects.create(is_published=True, name="Test Chair", title="Chair", speech="Welcome to our event")
         for route in ("seminar_list", "workshop_page", "registration", "timeline_page"):
             with self.subTest(route=route):
                 page = self.client.get(reverse(route))

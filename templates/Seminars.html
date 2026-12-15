@@ -6,11 +6,11 @@
 {% if seminars %}
 <div class="wrap resources">
   {% if seminars.flyer_image %}<a href="{{ seminars.flyer_image.url }}"><img class="feature" src="{{ seminars.flyer_image.url }}" alt="Symposium flyer"></a>{% endif %}
-  <p class="copy">{{ seminars.text_section_two|linebreaksbr }}</p>
-  <p class="copy">{{ seminars.at_a_glance_text|linebreaksbr }}</p>
+  {% if symposium_details %}<p class="copy">{{ symposium_details|linebreaksbr }}</p>{% endif %}
+  {% if at_a_glance %}<p class="copy">{{ at_a_glance|linebreaksbr }}</p>{% endif %}
   {% if seminars.at_a_glance_image %}<a href="{{ seminars.at_a_glance_image.url }}"><img class="feature" src="{{ seminars.at_a_glance_image.url }}" alt="Programme at a glance"></a>{% endif %}
 </div>
-{% include 'jump/faculty.html' with faculties=seminars.faculties.all %}
+{% include 'jump/faculty.html' %}
 {% include 'jump/venue.html' %}
 {% endif %}
 {% endblock %}

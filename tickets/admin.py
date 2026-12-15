@@ -4,7 +4,12 @@ from .models import Seminar, Order, PaymentProof, landing_page, about_us, semina
     WhatsAppNumber, email_contact, PaymentMethod, DiscountCode, WelcomingSpeech, TicketCategory, scicom_rules, qrcode, \
     Sponsor, ImageForPage, SciComSubmission, SciComSettings, SymposiumFaculty, SymposiumCountdown
 
-admin.site.register(TicketCategory)
+
+@admin.register(TicketCategory)
+class TicketCategoryAdmin(admin.ModelAdmin):
+    readonly_fields = ("is_published",)
+
+
 admin.site.register(scicom_rules)
 admin.site.register(Order)
 admin.site.register(qrcode)
@@ -78,11 +83,13 @@ class SciComSubmissionAdmin(admin.ModelAdmin):
 
 class TicketCategoryInline(admin.TabularInline):
     model = TicketCategory
+    readonly_fields = ("is_published",)
     extra = 1
 
 
 @admin.register(Seminar)
 class SeminarAdmin(admin.ModelAdmin):
+    readonly_fields = ("is_published", "registration_opens_at", "registration_closes_at")
     list_display = ('title', 'date', 'end_date', 'location', 'category')
     inlines = [TicketCategoryInline]
 
@@ -104,7 +111,7 @@ class WelcomingSpeechesInline(admin.TabularInline):
 
 @admin.register(WelcomingSpeech)
 class WelcomingSpeechesAdmin(admin.ModelAdmin):
-    list_display = ('name', 'title')
+    list_display = ('name', 'title', 'display_order', 'is_published')
 
 
 @admin.register(about_us)
@@ -124,11 +131,12 @@ class SymposiumFacultyInline(admin.TabularInline):
 
 @admin.register(Sponsor)
 class SponsorAdmin(admin.ModelAdmin):
-    list_display = ('name',)
+    list_display = ('name', 'category', 'display_order', 'is_published')
 
 
 @admin.register(landing_page)
 class LandingPageAdmin(admin.ModelAdmin):
+    readonly_fields = ("show_booklet",)
     inlines = [WelcomingSpeechesInline, SponsorInline]
 
 
@@ -149,7 +157,7 @@ class SeminarsPageAdmin(admin.ModelAdmin):
 
 @admin.register(SymposiumFaculty)
 class SymposiumFacultyAdmin(admin.ModelAdmin):
-    list_display = ("name", "title", "symposium_page", "display_order")
+    list_display = ("name", "title", "symposium_page", "display_order", "is_published")
 
 
 admin.site.register(workshops_page)

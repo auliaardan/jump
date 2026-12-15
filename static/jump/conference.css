@@ -1586,7 +1586,13 @@ h3 {
   flex-wrap: wrap;
   gap: 8px;
 }
+.faculty-filter,
+.faculty-copy h3 {
+  overflow-wrap: anywhere;
+}
 .faculty-filter {
+  max-width: 100%;
+  cursor: pointer;
   background: #142226;
   border: 1px solid var(--line);
   border-radius: 30px;

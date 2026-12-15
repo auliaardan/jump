@@ -1,0 +1,177 @@
+from django.contrib import admin
+from django.test import RequestFactory, TestCase
+from django.urls import reverse
+from .tests import participant
+
+from .models import (
+    ConferenceEdition, ConferenceSiteSettings, Seminar, Sponsor, SymposiumFaculty, TicketCategory, WelcomingSpeech,
+    WhatsAppNumber, about_us, email_contact, landing_page, seminars_page,
+)
+
+
+class ContentPublicationTests(TestCase):
+    def page(self, route="seminar_list"):
+        response = self.client.get(reverse(route))
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def assert_section(self, page, section, shown):
+        check = self.assertContains if shown else self.assertNotContains
+        check(page, f'id="{section}"')
+        check(page, f'href="#{section}"')
+
+    def test_sponsor_publication_tiers_and_media(self):
+        landing = landing_page.objects.create()
+        draft = Sponsor.objects.create(name="Private", banner="draft.jpg", youtube_video_id="private123")
+        landing.sponsor.add(draft)
+        for name, tier, order in (("Silver Co", "Small", 0), ("Gold Co", "Medium", 0),
+                                  ("Last", "Large", 4), ("First", "Large", 2), ("Second", "Large", 2)):
+            Sponsor.objects.create(
+                name=name, category=tier, display_order=order, is_published=True,
+                image=f"{name}.png", banner=f"{name}.jpg", youtube_video_id="video123" if name == "First" else "",
+            )
+        for route in ("seminar_list", "sponsors"):
+            page = self.page(route)
+            self.assertNotContains(page, "draft.jpg")
+            self.assertNotContains(page, "private123")
+            self.assertNotContains(page, "Private")
+            self.assertContains(page, "First.png")
+            self.assertContains(page, "Second.jpg")
+            self.assertContains(page, "youtube.com/watch?v=video123")
+            html = page.content.decode()
+            positions = [html.index(value) for value in (
+                ">Platinum<", 'alt="First"', 'alt="Second"', 'alt="Last"', ">Gold<", ">Silver<",
+            )]
+            self.assertEqual(positions, sorted(positions))
+        self.assertContains(page, "youtube-nocookie.com/embed/video123")
+        self.assertContains(page, "First.jpg")
+        Sponsor.objects.update(is_published=False)
+        self.assert_section(self.page(), "sponsors", False)
+        self.assertContains(self.page("sponsors"), "Partners will be announced here.")
+
+    def test_faculty_scope_grouping_and_order(self):
+        previous = seminars_page.objects.create()
+        current = seminars_page.objects.create()
+        for page, published, name in ((previous, True, "Earlier"), (current, False, "Hidden")):
+            SymposiumFaculty.objects.create(symposium_page=page, name=name, is_published=published,
+                                            scientific_category="Private specialty")
+        for name, category, order in (("Last", "   ", 3), ("First", "  Oncology  ", 1), ("Second", "oncology", 1)):
+            SymposiumFaculty.objects.create(
+                name=name, scientific_category=category, display_order=order, symposium_page=current,
+                is_published=True, title="Professor" if order == 1 else "",
+                role="  Moderator  " if order == 1 else "", institution="FKUI" if order == 1 else "",
+            )
+        for route in ("seminar_list", "seminar_page"):
+            page = self.page(route)
+            people = page.context["faculties"]
+            self.assertEqual([p["name"] for p in people], ["First", "Second", "Last"])
+            self.assertNotContains(page, "Private specialty")
+            self.assertNotContains(page, ">Hidden<")
+            self.assertNotContains(page, ">Earlier<")
+            self.assertContains(page, 'aria-pressed="false">Oncology</button>', count=1)
+            self.assertContains(page, 'class="faculty-filter" data-category=', count=1)
+            for phrase in ("All faculty", "Professor", "Moderator", "FKUI", "Clear filters", "No matching faculty"):
+                self.assertContains(page, phrase)
+            self.assertNotContains(page, '<p class="small"></p>')
+            self.assertNotContains(page, '<p class="topic"></p>')
+
+    def test_speech_selection_and_dedicated_about(self):
+        address = "Opening remarks " * 50 + "Full closing paragraph"
+        first, second, other, draft = [
+            WelcomingSpeech.objects.create(
+                name=name, title="Chair", speech=address, image="chair.jpg",
+                display_order=order, is_published=published,
+            ) for name, order, published in (("First chair", 1, True), ("Second chair", 4, True),
+                                            ("Other chair", 2, True), ("Draft chair", 0, False))
+        ]
+        self.assertContains(self.page(), "Other chair")
+        landing = landing_page.objects.create()
+        self.assert_section(self.page(), "welcome", False)
+        landing.welcoming.add(draft)
+        self.assert_section(self.page(), "welcome", False)
+        landing.welcoming.add(second, first)
+        page = self.page()
+        self.assertNotContains(page, "Other chair")
+        self.assertNotContains(page, "Draft chair")
+        self.assertContains(page, "chair.jpg")
+        self.assertContains(page, f'<dialog id="speech-{first.pk}">')
+        self.assertContains(page, address)
+        html = page.content.decode()
+        self.assertLess(html.index("First chair"), html.index("Second chair"))
+        about = self.page("about_us")
+        self.assertContains(about, "Other chair")
+        self.assertNotContains(about, "Draft chair")
+
+    def test_homepage_flags_are_independent_of_dedicated_pages(self):
+        landing = landing_page.objects.create()
+        landing.welcoming.add(WelcomingSpeech.objects.create(name="Host", speech="Welcome", is_published=True))
+        Sponsor.objects.create(name="Partner", is_published=True)
+        symposium = seminars_page.objects.create(venue_name="Conference Hall")
+        SymposiumFaculty.objects.create(name="Speaker", symposium_page=symposium, is_published=True)
+        contact = about_us.objects.create()
+        contact.email_contact.add(email_contact.objects.create(email="contact@example.test"))
+        sections = {
+            "welcoming_speeches": ("welcome", "about_us"), "faculty": ("faculty", "seminar_page"),
+            "contacts": ("contact", "about_us"), "venue": ("venue", "seminar_page"),
+            "sponsors": ("sponsors", "sponsors"),
+        }
+        for flag, (section, route) in sections.items():
+            with self.subTest(section=section):
+                landing_page.objects.update(**{"show_" + flag: False})
+                page = self.page()
+                for anchor, _ in sections.values():
+                    self.assert_section(page, anchor, anchor != section)
+                self.assert_section(self.page(route), section, True)
+                landing_page.objects.update(**{"show_" + flag: True})
+        self.assertEqual(landing.welcoming.count(), 1)
+        self.assert_section(self.page(), "welcome", True)
+
+    def test_placeholder_content_and_usable_links(self):
+        symposium = seminars_page.objects.create(venue_name="  Sample Description ", venue_booking_link="invalid")
+        SymposiumFaculty.objects.create(symposium_page=symposium, name="   ", is_published=True)
+        Sponsor.objects.create(is_published=True)
+        WelcomingSpeech.objects.create(name="Name", is_published=True)
+        about = about_us.objects.create()
+        about.whatsapp_numbers.add(WhatsAppNumber.objects.create(number="bad"))
+        about.email_contact.add(email_contact.objects.create(email="invalid"))
+        page = self.page()
+        for anchor in ("welcome", "faculty", "venue", "contact", "sponsors"):
+            self.assert_section(page, anchor, False)
+        self.assertNotContains(page, "Sample Description")
+        for route in ("about_us", "seminar_page"):
+            self.assertNotContains(self.page(route), "Sample Description")
+        about.whatsapp_numbers.add(WhatsAppNumber.objects.create(number="+62 811-234-567"))
+        seminars_page.objects.update(venue_booking_link="https://example.test/venue")
+        page = self.page()
+        self.assertContains(page, "https://wa.me/62811234567")
+        self.assertContains(page, "https://example.test/venue")
+        self.assertNotContains(page, "mailto:invalid")
+        self.assertNotContains(page, "Sample Description")
+        seminars_page.objects.update(venue_booking_link=None, venue_image="hall.png")
+        self.assertContains(self.page(), "hall.png")
+        symposium.refresh_from_db()
+        self.assertEqual(symposium.venue_name, "  Sample Description ")
+
+    def test_no_implicit_creation_or_arbitrary_booklet(self):
+        ConferenceEdition.objects.create(year=2027, name="Sample", booklet_url="https://example.test/booklet")
+        for route in ("seminar_list", "seminar_page", "about_us", "sponsors"):
+            self.assertNotContains(self.page(route), "booklet")
+        for model in (landing_page, seminars_page, about_us, WelcomingSpeech, SymposiumFaculty, Sponsor):
+            self.assertFalse(model.objects.exists())
+        self.assertIsNone(ConferenceSiteSettings.load().active_edition_id)
+        landing_page.objects.create(show_booklet=True)
+        self.assertNotContains(self.page(), "booklet")
+
+    def test_technical_admin_editable_content_and_deferred_controls(self):
+        request = RequestFactory().get("/admin/")
+        request.user = participant("editor", staff=True)
+        for model in (Sponsor, SymposiumFaculty, WelcomingSpeech):
+            fields = admin.site._registry[model].get_form(request).base_fields
+            self.assertIn("is_published", fields)
+            self.assertIn("display_order", fields)
+        flags = admin.site._registry[landing_page].get_form(request).base_fields
+        for key in ("show_welcoming_speeches", "show_contacts", "show_venue", "show_sponsors", "show_faculty"):
+            self.assertIn(key, flags)
+        for model in (Seminar, TicketCategory):
+            fields = admin.site._registry[model].get_form(request).base_fields
+            self.assertFalse({"is_published", "registration_opens_at", "registration_closes_at"} & fields.keys())

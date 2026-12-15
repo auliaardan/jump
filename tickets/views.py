@@ -25,6 +25,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView, DetailView, TemplateView
 from openpyxl.workbook import Workbook
 
+from .content import contacts, faculty_context, public_speeches, public_sponsors, text, venue_info
 from .forms import (
     PaymentProofForm,
     ManualTicketUploadForm,
@@ -39,7 +40,7 @@ from .forms import (
 )
 from .models import PaymentMethod, Order, landing_page, Cart, CartItem, about_us, seminars_page, \
     workshops_page, DiscountCode, PaymentProof, scicom_rules, ImageForPage, Sponsor, SciComSubmission, \
-    AcceptedAbstractSubmission, SymposiumFaculty, SciComSettings, SymposiumCountdown, WelcomingSpeech
+    AcceptedAbstractSubmission, SciComSettings, SymposiumCountdown
 from .models import Seminar, Ticket
 from .models import TicketCategory, OrderItem
 from django.utils.text import slugify
@@ -295,7 +296,8 @@ class SponsorsView(ListView):
     template_name = 'Sponsors.html'
     context_object_name = 'sponsors'
 
-    ordering = ("category", "pk")
+    def get_queryset(self):
+        return public_sponsors()
 
 
 class ScicomView(ListView):
@@ -380,7 +382,14 @@ class SeminarsView(TemplateView):
     template_name = "Seminars.html"
 
     def get_context_data(self, **kwargs):
-        return {**directory(self.request), "seminars": seminars_page.objects.last()}
+        page = seminars_page.objects.last()
+        return {
+            **directory(self.request), "seminars": page, "venue": venue_info(page),
+            "symposium_intro": text(page and page.text_section_one),
+            "symposium_details": text(page and page.text_section_two),
+            "at_a_glance": text(page and page.at_a_glance_text),
+            **faculty_context(page),
+        }
 
 
 class baseView(TemplateView):
@@ -390,15 +399,20 @@ class baseView(TemplateView):
         landing = landing_page.objects.last()
         about = about_us.objects.last()
         seminars = seminars_page.objects.last()
-        speeches = landing.welcoming.all() if landing else None
+
+        def enabled(field):
+            return landing is None or getattr(landing, field)
+
         return {
             **directory(self.request),
-            "intro": (about and about.text_section_one) or (landing and landing.text_section_one),
-            "about_us": about,
+            "intro": text(about and about.text_section_one) or text(landing and landing.text_section_one),
             "seminars": seminars,
-            "faculties": seminars.faculties.all() if seminars else [],
-            "welcoming_speeches": speeches or WelcomingSpeech.objects.all(),
-            "sponsors": Sponsor.objects.all().order_by("category", "pk"),
+            "symposium_intro": text(seminars and seminars.text_section_one),
+            **faculty_context(seminars if enabled("show_faculty") else None),
+            **contacts(about if enabled("show_contacts") else None),
+            "venue": venue_info(seminars) if enabled("show_venue") else None,
+            "welcoming_speeches": public_speeches(landing) if enabled("show_welcoming_speeches") else [],
+            "sponsors": public_sponsors() if enabled("show_sponsors") else [],
             "competition": SciComSettings.objects.filter(pk=1).first(),
         }
 
@@ -414,7 +428,19 @@ class about_us_view(TemplateView):
     template_name = "about_us.html"
 
     def get_context_data(self, **kwargs):
-        return {"about_us": about_us.objects.last(), "welcoming_speeches": WelcomingSpeech.objects.all()}
+        about = about_us.objects.last()
+        cards = []
+        if about:
+            for side in ("left", "right"):
+                heading = text(getattr(about, f"subheader_section_two_{side}"))
+                body = text(getattr(about, f"text_section_two_{side}"))
+                if heading or body:
+                    cards.append((heading, body))
+        return {
+            "about_us": about, "intro": text(about and about.text_section_one),
+            "heading": text(about and about.header_section_two), "cards": cards,
+            "welcoming_speeches": public_speeches(), **contacts(about),
+        }
 
 
 def registration(request):
