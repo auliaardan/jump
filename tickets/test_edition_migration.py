@@ -241,3 +241,66 @@ class EditionMigrationTests(TestCase):
         new = self.migrate("0007_welcome_category_faculty_topic")
         self.db.check_constraints()
         self.assertEqual(snapshot(new), expected)
+
+    def test_website_content_snapshot(self):
+        from datetime import timedelta
+
+        old = self.migrate("0007_welcome_category_faculty_topic")
+        snapshot = self.seed(old)
+
+        def create(label, **values):
+            return old.get_model("tickets", label).objects.using(self.alias).create(**values)
+
+        create("landing_page", text_section_one="Archived intro")
+        landing = create("landing_page", text_section_one="Selected intro", show_contacts=False)
+        speaker = create("WelcomingSpeech", name="Chair", speech="Welcome", quote="Hello", is_published=True)
+        sponsor = create("Sponsor", image="partner.jpg", is_published=True)
+        landing.welcoming.add(speaker)
+        landing.sponsor.add(sponsor)
+        about = create("about_us", text_section_one=" Sample Description ", image_section_two_4="gallery/a.jpg",
+                       text_section_two_right="Mission")
+        phone = create("WhatsAppNumber", number="+628110000000")
+        email = create("email_contact", email="example@example.test")
+        about.whatsapp_numbers.add(phone)
+        about.email_contact.add(email)
+        archived = create("seminars_page", venue_name="Previous")
+        create("SymposiumFaculty", symposium_page=archived, name="Archived", is_published=True)
+        symposium = create("seminars_page", text_section_one="Programme", venue_name="Hall",
+                           venue_booking_link="https://example.test/hotel", venue_image="hall.jpg",
+                           flyer_image="flyer.jpg", at_a_glance_image="agenda.png")
+        faculty = create("SymposiumFaculty", symposium_page=symposium, name="Speaker", is_published=True)
+        draft = create("SymposiumFaculty", symposium_page=symposium, name="Draft")
+        create("workshops_page", text_section_two="Bring a laptop")
+        now = timezone.now()
+        for days in (-1, 3, 1):
+            create("SymposiumCountdown", title="Opening", date=now + timedelta(days=days))
+
+        def legacy(apps):
+            return {m._meta.label: list(m.objects.using(self.alias).order_by("pk").values())
+                    for m in apps.get_app_config("tickets").get_models(include_auto_created=True)
+                    if "websitecontent" not in m._meta.model_name}
+
+        before = legacy(old)
+        transactions = snapshot(old)
+        new = self.migrate("0009_import_website_content")
+        self.db.check_constraints()
+        self.assertEqual(legacy(new), before)
+        self.assertEqual(snapshot(new), transactions)
+        page = new.get_model("tickets.WebsiteContent").objects.using(self.alias).get()
+        self.assertEqual(page.about_intro, "Selected intro")
+        self.assertFalse(page.show_contacts)
+        self.assertEqual(page.about_right_text, "Mission")
+        self.assertEqual(page.about_image_4.name, "gallery/a.jpg")
+        self.assertEqual(page.workshop_intro, "")
+        self.assertEqual(page.workshop_details, "Bring a laptop")
+        self.assertEqual(page.symposium_intro, "Programme")
+        self.assertEqual(page.venue_name, "Hall")
+        self.assertEqual(page.venue_booking_url, "https://example.test/hotel")
+        self.assertEqual([page.venue_image.name, page.flyer_image.name, page.at_a_glance_image.name],
+                         ["hall.jpg", "flyer.jpg", "agenda.png"])
+        self.assertEqual((page.countdown_mode, page.countdown_title, page.countdown_target),
+                         ("custom", "Opening", now + timedelta(days=1)))
+        for relation, records in [(page.welcoming, [speaker]), (page.faculties, [faculty, draft]),
+                                  (page.whatsapp_numbers, [phone]), (page.email_contact, [email])]:
+            self.assertCountEqual(relation.using(self.alias).values_list("pk", flat=True),
+                                  [record.pk for record in records])

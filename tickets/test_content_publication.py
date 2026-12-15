@@ -5,7 +5,7 @@ from .tests import participant
 
 from .models import (
     ConferenceEdition, ConferenceSiteSettings, Seminar, Sponsor, SymposiumFaculty, TicketCategory, WelcomingSpeech,
-    WhatsAppNumber, about_us, email_contact, landing_page, seminars_page,
+    WebsiteContent, WhatsAppNumber, about_us, email_contact, landing_page, seminars_page,
 )
 
 
@@ -61,6 +61,7 @@ class ContentPublicationTests(TestCase):
                 is_published=True, title="Professor" if order == 1 else "",
                 role="  Moderator  " if order == 1 else "", institution="FKUI" if order == 1 else "",
             )
+        WebsiteContent.objects.create().faculties.set(current.faculties.all())
         for route in ("seminar_list", "seminar_page"):
             page = self.page(route)
             people = page.context["faculties"]
@@ -89,7 +90,7 @@ class ContentPublicationTests(TestCase):
                                             ("Other chair", 2, True), ("Draft chair", 0, False))
         ]
         self.assertContains(self.page(), "Other chair")
-        landing = landing_page.objects.create()
+        landing = WebsiteContent.objects.create()
         self.assert_section(self.page(), "welcome", False)
         landing.welcoming.add(draft)
         self.assert_section(self.page(), "welcome", False)
@@ -140,13 +141,13 @@ class ContentPublicationTests(TestCase):
             self.assertNotContains(page, "Our final paragraph.")
 
     def test_homepage_flags_are_independent_of_dedicated_pages(self):
-        landing = landing_page.objects.create()
+        landing = WebsiteContent.objects.create()
         landing.welcoming.add(WelcomingSpeech.objects.create(name="Host", speech="Welcome", is_published=True))
         Sponsor.objects.create(name="Partner", is_published=True)
-        symposium = seminars_page.objects.create(venue_name="Conference Hall")
-        SymposiumFaculty.objects.create(name="Speaker", symposium_page=symposium, is_published=True)
-        contact = about_us.objects.create()
-        contact.email_contact.add(email_contact.objects.create(email="contact@example.test"))
+        landing.venue_name = "Conference Hall"
+        landing.save()
+        landing.faculties.add(SymposiumFaculty.objects.create(name="Speaker", is_published=True))
+        landing.email_contact.add(email_contact.objects.create(email="contact@example.test"))
         sections = {
             "welcoming_speeches": ("welcome", "about_us"), "faculty": ("faculty", "seminar_page"),
             "contacts": ("contact", "about_us"), "venue": ("venue", "seminar_page"),
@@ -154,21 +155,22 @@ class ContentPublicationTests(TestCase):
         }
         for flag, (section, route) in sections.items():
             with self.subTest(section=section):
-                landing_page.objects.update(**{"show_" + flag: False})
+                WebsiteContent.objects.update(**{"show_" + flag: False})
                 page = self.page()
                 for anchor, _ in sections.values():
                     self.assert_section(page, anchor, anchor != section)
                 self.assert_section(self.page(route), section, True)
-                landing_page.objects.update(**{"show_" + flag: True})
+                WebsiteContent.objects.update(**{"show_" + flag: True})
         self.assertEqual(landing.welcoming.count(), 1)
         self.assert_section(self.page(), "welcome", True)
 
     def test_placeholder_content_and_usable_links(self):
-        symposium = seminars_page.objects.create(venue_name="  Sample Description ", venue_booking_link="invalid")
-        SymposiumFaculty.objects.create(symposium_page=symposium, name="   ", is_published=True)
+        symposium = WebsiteContent.objects.create()
+        WebsiteContent.objects.update(venue_name="  Sample Description ", venue_booking_url="invalid")
+        symposium.faculties.add(SymposiumFaculty.objects.create(name="   ", is_published=True))
         Sponsor.objects.create(is_published=True)
         WelcomingSpeech.objects.create(name="Name", is_published=True)
-        about = about_us.objects.create()
+        about = symposium
         about.whatsapp_numbers.add(WhatsAppNumber.objects.create(number="bad"))
         about.email_contact.add(email_contact.objects.create(email="invalid"))
         page = self.page()
@@ -178,13 +180,13 @@ class ContentPublicationTests(TestCase):
         for route in ("about_us", "seminar_page"):
             self.assertNotContains(self.page(route), "Sample Description")
         about.whatsapp_numbers.add(WhatsAppNumber.objects.create(number="+62 811-234-567"))
-        seminars_page.objects.update(venue_booking_link="https://example.test/venue")
+        WebsiteContent.objects.update(venue_booking_url="https://example.test/venue")
         page = self.page()
         self.assertContains(page, "https://wa.me/62811234567")
         self.assertContains(page, "https://example.test/venue")
         self.assertNotContains(page, "mailto:invalid")
         self.assertNotContains(page, "Sample Description")
-        seminars_page.objects.update(venue_booking_link=None, venue_image="hall.png")
+        WebsiteContent.objects.update(venue_booking_url="", venue_image="hall.png")
         self.assertContains(self.page(), "hall.png")
         symposium.refresh_from_db()
         self.assertEqual(symposium.venue_name, "  Sample Description ")
@@ -193,10 +195,10 @@ class ContentPublicationTests(TestCase):
         ConferenceEdition.objects.create(year=2027, name="Sample", booklet_url="https://example.test/booklet")
         for route in ("seminar_list", "seminar_page", "about_us", "sponsors"):
             self.assertNotContains(self.page(route), "booklet")
-        for model in (landing_page, seminars_page, about_us, WelcomingSpeech, SymposiumFaculty, Sponsor):
+        for model in (WebsiteContent, landing_page, seminars_page, about_us, WelcomingSpeech, SymposiumFaculty, Sponsor):
             self.assertFalse(model.objects.exists())
         self.assertIsNone(ConferenceSiteSettings.load().active_edition_id)
-        landing_page.objects.create(show_booklet=True)
+        WebsiteContent.objects.create(show_booklet=True)
         self.assertNotContains(self.page(), "booklet")
 
     def test_technical_admin_editable_content_and_deferred_controls(self):
@@ -206,7 +208,7 @@ class ContentPublicationTests(TestCase):
             fields = admin.site._registry[model].get_form(request).base_fields
             self.assertIn("is_published", fields)
             self.assertIn("display_order", fields)
-        flags = admin.site._registry[landing_page].get_form(request).base_fields
+        flags = admin.site._registry[WebsiteContent].get_form(request).base_fields
         for key in ("show_welcoming_speeches", "show_contacts", "show_venue", "show_sponsors", "show_faculty"):
             self.assertIn(key, flags)
         for model in (Seminar, TicketCategory):
@@ -227,6 +229,9 @@ class ContentPublicationTests(TestCase):
             name="Chair", title="Director", category="  Leadership  ", speech="Full message",
             quote="Introductory words", is_published=True,
         )
+        website = WebsiteContent.objects.create()
+        website.welcoming.add(speech)
+        website.faculties.set(symposium.faculties.all())
         for route in ("seminar_list", "seminar_page"):
             page = self.page(route)
             self.assertContains(page, '<span class="tag">Mentor</span>', count=3)
@@ -258,5 +263,5 @@ class ContentPublicationTests(TestCase):
             self.assertIn('href="#sponsors"', footer)
             for name in ("timeline_page", "order_history", "my_tickets", "registration", "scicom_page"):
                 self.assertIn(f'href="{reverse(name)}"', footer)
-        landing_page.objects.create(show_sponsors=False)
+        WebsiteContent.objects.create(show_sponsors=False)
         self.assertNotContains(self.page(), 'href="#sponsors"')
