@@ -1,6 +1,7 @@
 import os
 # models.py
 import uuid
+from datetime import date
 from io import BytesIO
 from django.urls import reverse
 
@@ -8,9 +9,9 @@ from django.urls import reverse
 import qrcode as qr_lib
 from PIL import Image
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.core.files.base import ContentFile
-from django.db import models
+from django.db import models, transaction
 from django.db.models.signals import post_save, post_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -806,3 +807,108 @@ class Ticket(models.Model):
         img.save(buffer, format="PNG")
         filename = f"ticket-{self.id}.png"
         self.qr_image.save(filename, ContentFile(buffer.getvalue()), save=False)
+
+
+class EditionQuerySet(models.QuerySet):
+    def bulk_create(self, *args, **kwargs):
+        # An upsert could otherwise unpublish the active edition without taking the lock.
+        raise ValidationError("Save conference editions individually.")
+
+    def update(self, **kwargs):
+        if "is_published" in kwargs:
+            raise ValidationError("Change publication through an edition instance.")
+        return super().update(**kwargs)
+
+
+class ConferenceEdition(models.Model):
+    year = models.PositiveSmallIntegerField(
+        unique=True, validators=[MinValueValidator(1000), MaxValueValidator(9999)],
+    )
+    name = models.CharField(max_length=200)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    is_published = models.BooleanField(default=False)
+    logo = models.ImageField(upload_to="conference_editions/logos/", blank=True)
+    hero_artwork = models.ImageField(upload_to="conference_editions/hero/", blank=True)
+    venue_name = models.CharField(max_length=200, blank=True, default="")
+    venue_address = models.TextField(blank=True, default="")
+    booklet_url = models.URLField(max_length=1000, blank=True, default="")
+
+    objects = EditionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-year"]
+
+    def __str__(self):
+        return f"{self.name} ({self.year})"
+
+    def clean(self):
+        super().clean()
+        if self.name and not self.name.strip():
+            raise ValidationError({"name": "Enter a conference name."})
+        if (isinstance(self.start_date, date) and isinstance(self.end_date, date)
+                and self.end_date < self.start_date):
+            raise ValidationError({"end_date": "End date cannot precede start date."})
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        if self.pk is not None:
+            # Serialize publication changes with activation. The UPDATE locks the edition second.
+            settings = ConferenceSiteSettings.objects.select_for_update().get(pk=1)
+            if settings.active_edition_id == self.pk and not self.is_published:
+                raise ValidationError({"is_published": "Switch editions before unpublishing."})
+        return super().save(*args, **kwargs)
+
+
+class SiteSettingsQuerySet(models.QuerySet):
+    """The migration owns the single row. Only activate() may change it."""
+
+    def update(self, **kwargs):
+        raise ValidationError("Use ConferenceSiteSettings.activate().")
+
+    def bulk_create(self, *args, **kwargs):
+        raise ValidationError("The site configuration already exists.")
+
+    def delete(self):
+        raise ValidationError("The site configuration is permanent.")
+
+
+class ConferenceSiteSettings(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    active_edition = models.ForeignKey(
+        ConferenceEdition, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+    )
+
+    objects = SiteSettingsQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(check=models.Q(id=1), name="tickets_single_site_settings"),
+        ]
+
+    @classmethod
+    def load(cls):
+        """Read the migration-created row without creating anything on GET."""
+        return cls.objects.get(pk=1)
+
+    @classmethod
+    @transaction.atomic
+    def activate(cls, edition_id):
+        # Always lock configuration first, then the target edition.
+        config = cls.objects.select_for_update().get(pk=1)
+        edition = ConferenceEdition.objects.select_for_update().get(pk=edition_id)
+        if not edition.is_published:
+            raise ValidationError({"active_edition": "Publish the edition before activation."})
+        config.active_edition = edition
+        config._save_activation()
+        return config
+
+    def _save_activation(self):
+        super().save(update_fields=["active_edition"])
+
+    def save(self, *args, **kwargs):
+        raise ValidationError("Use ConferenceSiteSettings.activate().")
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("The site configuration is permanent.")
