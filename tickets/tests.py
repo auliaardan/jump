@@ -211,7 +211,9 @@ class BookingTests(ParticipantTests):
             order=order, ticket_category=self.student, quantity=2, price=self.student.price,
         )
         url = reverse("confirm_order", args=[order.pk])
-        self.client.post(url)
+        response = self.client.post(url)
+        self.assertRedirects(response, f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False)
+        self.assertFalse(mail.outbox)
         order.refresh_from_db()
         self.assertFalse(order.is_confirmed)
         self.assertFalse(Ticket.objects.exists())
@@ -234,6 +236,7 @@ class BookingTests(ParticipantTests):
         order.refresh_from_db()
         self.assertEqual(order.confirmation_date, confirmed_at)
         self.assertCountEqual(Ticket.objects.all(), tickets)
+        self.assertEqual([message.to for message in mail.outbox], [[self.buyer.email]])
 
 
 class CompetitionTests(ParticipantTests):

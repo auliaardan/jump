@@ -2,11 +2,17 @@
 from contextlib import contextmanager
 from io import BytesIO
 
+from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from openpyxl import load_workbook
 
-from .models import SciComSubmission
+from .models import (
+    AcceptedAbstractSubmission, Order, OrderItem, PaymentProof, SciComSettings,
+    SciComSubmission, Seminar, Ticket, TicketCategory,
+)
 from .tests import participant
 
 
@@ -84,3 +90,130 @@ class ScientificExportTests(StaffAccessTests):
         self.staff.is_superuser = True
         self.staff.save(update_fields=["is_superuser"])
         self.assert_scientific_export(self.staff)
+
+
+class AdministrativeAccessTests(StaffAccessTests):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.settings_row = SciComSettings.objects.create(
+            pk=1, accepting_new_submissions=True, accepting_presentation_submissions=False,
+        )
+        cls.presentation = AcceptedAbstractSubmission.objects.create(
+            user=cls.author, abstract=cls.abstract, ppt_link="https://example.test/slides",
+        )
+        cls.seminar = Seminar.objects.create(
+            title="Test seminar", category=Seminar.SEMINAR, date=timezone.now(),
+        )
+        cls.category = TicketCategory.objects.create(
+            seminar=cls.seminar, available_seats=10, booked_seats=2, price=50000,
+        )
+        cls.pending = Order.objects.create(user=cls.author)
+        confirmed = Order.objects.create(user=cls.author, is_confirmed=True, confirmation_date=timezone.now())
+        for order in (cls.pending, confirmed):
+            item = OrderItem.objects.create(
+                order=order, ticket_category=cls.category, quantity=1, price=cls.category.price,
+            )
+            if order.is_confirmed:
+                cls.ticket = Ticket.objects.create(order=order, order_item=item)
+
+    def state(self):
+        models = (Order, OrderItem, PaymentProof, Ticket, TicketCategory, SciComSettings, SciComSubmission)
+        return {model.__name__: list(model.objects.order_by("pk").values()) for model in models}
+
+    def check_access(self, name, *, args=(), payload=None):
+        """Use a fresh upload for every POST and run the authorized action last."""
+        url = reverse(name, args=args)
+        before = self.state()
+        for user in (None, self.visitor, self.inactive):
+            with self.subTest(view=name, user=user), self.as_user(user):
+                self.assert_denied(url, payload() if payload else None)
+                self.assertEqual(self.state(), before)
+                self.assertFalse(mail.outbox)
+        self.client.force_login(self.staff)
+        return url
+
+    def test_dashboards(self):
+        cases = (
+            ("admin_dashboard", (), "orders", self.pending),
+            ("scicom_dashboard", (), "scicom", self.abstract),
+            ("attendance_dashboard", (), "seminars", self.seminar),
+            ("attendance_detail", (self.seminar.pk,), "tickets", self.ticket),
+            ("accepted_submissions_dashboard", (), "accepted_list", self.presentation),
+        )
+        for name, args, key, record in cases:
+            with self.subTest(view=name):
+                response = self.client.get(self.check_access(name, args=args))
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(record, response.context[key])
+
+    def test_workbook_exports(self):
+        for name, args, email_cell in (
+            ("attendance_export_xlsx", (self.seminar.pk,), "D2"),
+            ("export_orders", (), "B2"),
+            ("export_orders_for_seminar", (self.seminar.pk,), "B2"),
+        ):
+            with self.subTest(view=name):
+                workbook = self.workbook(self.check_access(name, args=args))
+                self.assertEqual(workbook.active[email_cell].value, self.author.email)
+
+    def staff_post(self, name, destination, *, args=(), payload=dict):
+        url = self.check_access(name, args=args, payload=payload)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        response = self.client.post(url, payload())
+        self.assertRedirects(response, reverse(destination), fetch_redirect_response=False)
+
+    def test_manual_ticket_upload(self):
+        def upload():
+            return {
+                "user": self.author.pk, "ticket_category": self.category.pk, "quantity": 2,
+                "payment_proof": SimpleUploadedFile("receipt.pdf", b"%PDF-1.4\n%%EOF", "application/pdf"),
+            }
+
+        self.staff_post("manual_ticket_upload", "admin_dashboard", payload=upload)
+        order = Order.objects.get(transaction_id="Manual admin ticket upload")
+        self.assertTrue(order.is_confirmed)
+        self.assertEqual(order.user, self.author)
+        self.assertEqual(order.tickets.count(), 2)
+        self.assertEqual(order.orderitem_set.get().quantity, 2)
+        self.assertEqual(order.paymentproof_set.get().price_paid, 100000)
+        self.category.refresh_from_db()
+        self.assertEqual(self.category.booked_seats, 4)
+        self.assertEqual([message.to for message in mail.outbox], [[self.author.email]])
+
+    def test_confirm_order(self):
+        self.staff_post("confirm_order", "admin_dashboard", args=(self.pending.pk,))
+        self.pending.refresh_from_db()
+        self.assertTrue(self.pending.is_confirmed)
+        self.assertIsNotNone(self.pending.confirmation_date)
+        self.assertTrue(self.pending.tickets.get().qr_image)
+        self.assertEqual([message.to for message in mail.outbox], [[self.author.email]])
+
+    def test_update_deadlines(self):
+        deadlines = {
+            "new_submission_deadline": "2027-03-01T14:00",
+            "presentation_submission_deadline": "2027-04-01T15:00",
+        }
+        self.staff_post("update_scicom_deadlines", "scicom_dashboard", payload=deadlines.copy)
+        self.settings_row.refresh_from_db()
+        for field, expected in deadlines.items():
+            actual = timezone.localtime(getattr(self.settings_row, field))
+            self.assertEqual(actual.strftime("%Y-%m-%dT%H:%M"), expected)
+
+    def test_toggle_submission_mode(self):
+        self.staff_post("toggle_scicom_submission_mode", "scicom_dashboard")
+        self.settings_row.refresh_from_db()
+        self.assertTrue(self.settings_row.accepting_presentation_submissions)
+        self.assertFalse(self.settings_row.accepting_new_submissions)
+        self.assertFalse(mail.outbox)
+        self.abstract.refresh_from_db()
+        self.assertFalse(self.abstract.accepted_email_sent)
+
+    def test_staff_checkin(self):
+        # The existing attendance template links directly to this state-changing GET.
+        url = self.check_access("staff_checkin", args=(self.ticket.pk,))
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.ticket.refresh_from_db()
+        self.assertTrue(self.ticket.checked_in)
+        self.assertIsNotNone(self.ticket.checked_in_at)
