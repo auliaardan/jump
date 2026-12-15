@@ -1,0 +1,15 @@
+{% extends 'jump/portal.html' %}
+{% block title %}Registration{% endblock %}
+{% block section %}Registration{% endblock %}
+{% block heading %}Choose your programme.{% endblock %}
+{% block panel %}
+<form class="search" method="get"><input name="search" type="search" value="{{ search_query }}" placeholder="Find a symposium or workshop" aria-label="Event title"><button class="btn btn-primary">Search</button></form>
+{% if search_query %}<a href="{% url 'registration' %}">Clear search ×</a>{% endif %}
+{% if symposia %}<section id="symposia" class="sheet"><h3>Symposium</h3>{% include 'jump/options.html' with entries=symposia %}</section>{% endif %}
+{% if workshops %}<section id="workshops" class="sheet"><h3>Workshops</h3>{% include 'jump/options.html' with entries=workshops %}</section>{% endif %}
+{% if not events %}<p class="sheet">{% if search_query %}No events match that title.{% else %}No upcoming events have been published yet.{% endif %}</p>{% endif %}
+<div class="actions">
+  {% if not user.is_authenticated %}<a href="{% url 'signup' %}">Create a participant account <span class="ne" aria-hidden="true">→</span></a>{% endif %}
+  <a href="{% url 'cart_detail' %}">View cart <span class="ne" aria-hidden="true">→</span></a>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="orb" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#ffba51"/>
+<stop offset=".52" stop-color="#fa702b"/>
+<stop offset="1" stop-color="#b43829"/>
+</linearGradient>
+</defs>
+<g stroke="url(#orb)">
+<ellipse cx="200" cy="160" rx="143" ry="73" transform="rotate(-35 200 160)" stroke-width="1.6"/>
+<ellipse cx="200" cy="160" rx="139" ry="66" transform="rotate(35 200 160)" stroke-width="1.6"/>
+<ellipse cx="200" cy="160" rx="123" ry="105" transform="rotate(-17 200 160)" stroke-width=".8" opacity=".8"/>
+<circle cx="200" cy="160" r="112" stroke-width=".7" opacity=".6"/>
+<circle cx="200" cy="160" r="86" stroke-width=".6" opacity=".4"/>
+<path d="M57 160h286M200 17v286" stroke-width=".6" opacity=".55"/>
+</g>
+<g stroke="#e0eae4" opacity=".85">
+<path d="M166 90C121 72 101 124 114 157C124 182 152 178 155 153C156 138 143 135 146 119M234 90C279 72 299 124 286 157C276 182 248 178 245 153C244 138 257 135 254 119" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M153 149Q177 164 178 203L181 233M247 149Q223 164 222 203L219 233M181 233Q200 245 219 233" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+<g fill="#ffab44">
+<circle cx="79" cy="112" r="4"/>
+<circle cx="305" cy="99" r="4"/>
+<circle cx="199" cy="272" r="3"/>
+</g>
+</svg>

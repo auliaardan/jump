@@ -1,0 +1,14 @@
+{% extends 'jump/portal.html' %}
+{% block width %}compact{% endblock %}
+{% block panel %}
+<div class="sheet">
+  {% block intro %}{% endblock %}
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% include 'jump/fields.html' %}
+    <button class="btn btn-primary">{% block action %}Continue{% endblock %} <span class="ne" aria-hidden="true">→</span></button>
+  </form>
+  {% block links %}{% endblock %}
+</div>
+{% endblock %}

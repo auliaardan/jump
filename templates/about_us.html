@@ -1,124 +1,23 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}About Us | JUMP 2026{% endblock title %}
-
+{% extends 'jump/base.html' %}
+{% block title %}About JUMP{% endblock %}
 {% block content %}
-    <div class="container-fluid px-0">
-        <!-- Hero Section -->
-        <section class="py-5 bg-light">
-            <div class="container">
-                <div class="row justify-content-center text-center">
-                    <div class="col-lg-8">
-                        <h1 class="display-4 fw-bold mb-4">About Us</h1>
-                        <p class="lead mb-0">{{ about_us.text_section_one }}</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Main Content Section -->
-        <section class="py-5">
-            <div class="container">
-                <div class="row mb-5">
-                    <div class="col-12">
-                        <h2 class="display-5 fw-bold mb-4">{{ about_us.header_section_two }}</h2>
-                    </div>
-                </div>
-                <div class="row mb-5">
-                    <div class="col-md-6 mb-4 mb-md-0">
-                        <h3 class="h4 fw-bold">{{ about_us.subheader_section_two_left }}</h3>
-                        <p>{{ about_us.text_section_two_left }}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <h3 class="h4 fw-bold">{{ about_us.subheader_section_two_right }}</h3>
-                        <p>{{ about_us.text_section_two_right }}</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Image Banner Section -->
-        <section class="py-3 px-2">
-            <div class="container-fluid px-0">
-                <div class="image-banner">
-                    {% if about_us.image_section_two_1 %}
-                        <div class="image-item large">
-                            <img src="{{ about_us.image_section_two_1.url }}"
-                                 alt="Jakarta Urology Medical Update seminar">
-                        </div>
-                    {% endif %}
-
-                    {% if about_us.image_section_two_2 %}
-                        <div class="image-item medium">
-                            <img src="{{ about_us.image_section_two_2.url }}" alt="JUMP 2026 Workshop">
-                        </div>
-                    {% endif %}
-
-                    {% if about_us.image_section_two_3 %}
-                        <div class="image-item small">
-                            <img src="{{ about_us.image_section_two_3.url }}" alt="Urology Conference">
-                        </div>
-                    {% endif %}
-
-                    {% if about_us.image_section_two_4 %}
-                        <div class="image-item medium">
-                            <img src="{{ about_us.image_section_two_4.url }}" alt="Medical Professionals">
-                        </div>
-                    {% endif %}
-
-                    {% if about_us.image_section_two_5 %}
-                        <div class="image-item small">
-                            <img src="{{ about_us.image_section_two_5.url }}" alt="Seminar Audience">
-                        </div>
-                    {% endif %}
-                </div>
-            </div>
-        </section>
-
-        <!-- Contact Section -->
-        <section class="py-5 bg-light">
-            <div class="container">
-                <div class="row justify-content-center text-center mb-5">
-                    <div class="col-lg-8">
-                        <h2 class="display-5 fw-bold mb-4">Contact Us</h2>
-                    </div>
-                </div>
-                <div class="row justify-content-center">
-                    <div class="col-lg-8">
-                        <div class="d-flex flex-wrap justify-content-center gap-3">
-                            {% for whatsapp in about_us.whatsapp_numbers.all %}
-                                <a href="https://api.whatsapp.com/send?phone={{ whatsapp.number }}&text=Halo%20panitia%2C%20saya%20ingin%20bertanya"
-                                   class="text-decoration-none">
-                                    <div class="contact-pill whatsapp-pill">
-                                        <div class="contact-icon">
-                                            <i class="bi bi-whatsapp"></i>
-                                        </div>
-                                        <div class="contact-info">
-                                            <strong>{{ whatsapp.name }}</strong>
-                                            <span>{{ whatsapp.number }}</span>
-                                        </div>
-                                    </div>
-                                </a>
-                            {% endfor %}
-
-                            {% for email_contact in about_us.email_contact.all %}
-                                <a href="mailto:{{ email_contact.email }}" class="text-decoration-none">
-                                    <div class="contact-pill email-pill">
-                                        <div class="contact-icon">
-                                            <i class="bi bi-envelope"></i>
-                                        </div>
-                                        <div class="contact-info">
-                                            <strong>{{ email_contact.name }}</strong>
-                                            <span>{{ email_contact.email }}</span>
-                                        </div>
-                                    </div>
-                                </a>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </div>
-{% endblock content %}
+<section class="section wrap">
+  <div class="eyebrow">About JUMP</div><div class="head"><h2>Jakarta Urology<br><em>Medical Update.</em></h2>
+  <p class="copy">{{ about_us.text_section_one|linebreaksbr }}</p></div>
+  {% if about_us %}<h3>{{ about_us.header_section_two }}</h3>
+  <div class="info-grid">
+    <div class="info-card"><h3>{{ about_us.subheader_section_two_left }}</h3>{{ about_us.text_section_two_left|linebreaks }}</div>
+    <div class="info-card"><h3>{{ about_us.subheader_section_two_right }}</h3>{{ about_us.text_section_two_right|linebreaks }}</div>
+  </div>
+  <div class="gallery">
+    {% if about_us.image_section_two_1 %}<img loading="lazy" src="{{ about_us.image_section_two_1.url }}" alt="JUMP conference">{% endif %}
+    {% if about_us.image_section_two_2 %}<img loading="lazy" src="{{ about_us.image_section_two_2.url }}" alt="JUMP conference">{% endif %}
+    {% if about_us.image_section_two_3 %}<img loading="lazy" src="{{ about_us.image_section_two_3.url }}" alt="JUMP conference">{% endif %}
+    {% if about_us.image_section_two_4 %}<img loading="lazy" src="{{ about_us.image_section_two_4.url }}" alt="JUMP conference">{% endif %}
+    {% if about_us.image_section_two_5 %}<img loading="lazy" src="{{ about_us.image_section_two_5.url }}" alt="JUMP conference">{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% include 'jump/welcome.html' %}
+{% include 'jump/contact.html' %}
+{% endblock %}

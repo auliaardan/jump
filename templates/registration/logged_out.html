@@ -1,11 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Logged Out</title>
-</head>
-<body>
-    <h1>You have been logged out.</h1>
-    <a href="{% url 'login' %}">Log in again</a>
-</body>
-</html>
+{% extends 'jump/account.html' %}
+{% block title %}Signed out{% endblock %}
+{% block heading %}You’re signed out.{% endblock %}
+{% block panel %}<div class="sheet"><p>Thank you for visiting JUMP.</p>
+<a href="{% if user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}">{% if user.is_authenticated %}My profile{% else %}Sign in{% endif %} <span class="ne" aria-hidden="true">→</span></a></div>{% endblock %}

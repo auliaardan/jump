@@ -38,7 +38,7 @@ from .forms import (
     is_scicom_presentation_submission_open,
 )
 from .models import PaymentMethod, Order, landing_page, Cart, CartItem, about_us, seminars_page, \
-    workshops_page, DiscountCode, PaymentProof, scicom_rules, qrcode, ImageForPage, Sponsor, SciComSubmission, \
+    workshops_page, DiscountCode, PaymentProof, scicom_rules, ImageForPage, Sponsor, SciComSubmission, \
     AcceptedAbstractSubmission, SymposiumFaculty, SciComSettings, SymposiumCountdown, WelcomingSpeech
 from .models import Seminar, Ticket
 from .models import TicketCategory, OrderItem
@@ -256,7 +256,7 @@ def submit_accepted_abstract(request):
         return redirect('scicom_page')
 
     if request.method == 'POST':
-        form = AcceptedAbstractForm(request.POST)
+        form = AcceptedAbstractForm(request.POST, user=request.user)
         if form.is_valid():
             sub = form.save(commit=False)
             sub.user = request.user
@@ -264,13 +264,7 @@ def submit_accepted_abstract(request):
             messages.success(request, "Terima kasih, abstrak diterima–link Anda telah tercatat.")
             return redirect('scicom_page')
     else:
-        form = AcceptedAbstractForm()
-        # only show this user's own abstracts
-        form.fields['abstract'].queryset = SciComSubmission.objects.filter(
-            user=request.user,
-            submission_type=SciComSubmission.ABSTRACT,
-            is_accepted=True
-        )
+        form = AcceptedAbstractForm(user=request.user)
 
     return render(request, 'tickets/submit_accepted_abstract.html', {
         'form': form,
@@ -286,15 +280,15 @@ def create_submission(request):
         return redirect('scicom_page')
 
     if request.method == 'POST':
-        form = SciComSubmissionForm(request.POST)
+        form = SciComSubmissionForm(request.POST, instance=SciComSubmission(user=request.user))
         if form.is_valid():
-            new_submission = form.save(commit=False)
-            # Link the user from request
-            new_submission.user = request.user
-            new_submission.save()
+            form.save()
+            messages.success(request, "Your scientific competition entry has been received.")
             return redirect('seminar_list')
     else:
-        form = SciComSubmissionForm(initial={'submission_type': SciComSubmission.VIDEO})
+        kind = request.GET.get('type')
+        entry_type = SciComSubmission.FLYER if kind == SciComSubmission.FLYER else SciComSubmission.VIDEO
+        form = SciComSubmissionForm(initial={'submission_type': entry_type})
         form.instance.user = request.user
 
     return render(request, 'tickets/create_submission.html', {
@@ -308,18 +302,7 @@ class SponsorsView(ListView):
     template_name = 'Sponsors.html'
     context_object_name = 'sponsors'
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        sponsors = Sponsor.objects.all()
-        platinum_sponsors = sponsors.filter(category='Large')
-        gold_sponsors = sponsors.filter(category='Medium')
-        silver_sponsors = sponsors.filter(category='Small')
-
-        context['sponsors'] = sponsors
-        context['platinum_sponsors'] = platinum_sponsors
-        context['gold_sponsors'] = gold_sponsors
-        context['silver_sponsors'] = silver_sponsors
-        return context
+    ordering = ("category", "pk")
 
 
 class ScicomView(ListView):
@@ -327,155 +310,120 @@ class ScicomView(ListView):
     template_name = 'scicom.html'
     context_object_name = 'scicom_rules'
 
-    def get_queryset(self):
-        return scicom_rules.objects.all()
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        search_query = self.request.GET.get('search', '')
-
-        if search_query:
-            seminars = Seminar.objects.filter(title__icontains=search_query).order_by('-date')
-        else:
-            seminars = Seminar.objects.all().order_by('-date')
-
-        paginator = Paginator(seminars, 4)  # Show 4 seminars per page
-        page_number = self.request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
-
-        # Calculate the number of placeholders needed to maintain the layout
-        num_placeholders = 4 - len(page_obj) if len(page_obj) < 4 else 0
-
-        qrcode_obj = qrcode.objects.last()
-        images = ImageForPage.objects.filter(category=ImageForPage.SCICOM)
-        scicom_settings = get_scicom_settings()
-
-        context['images'] = images
-        context['qrcode'] = qrcode_obj
-        context['scicom_settings'] = scicom_settings
-        context['scicom_media_deadline_label'] = get_scicom_media_deadline_label()
-        context['scicom_presentation_deadline_label'] = get_scicom_presentation_deadline_label()
-        context['is_scicom_media_submission_open'] = is_scicom_media_submission_open()
-        context['is_scicom_presentation_submission_open'] = is_scicom_presentation_submission_open()
-        context['seminar_list'] = page_obj
-        context['num_placeholders'] = num_placeholders
-        context['has_next'] = page_obj.has_next()
-        context['has_previous'] = page_obj.has_previous()
-        context['search_query'] = search_query
+        context.update({
+            "images": ImageForPage.objects.filter(category=ImageForPage.SCICOM),
+            "scicom_settings": get_scicom_settings(),
+            "scicom_media_deadline_label": get_scicom_media_deadline_label(),
+            "scicom_presentation_deadline_label": get_scicom_presentation_deadline_label(),
+            "is_scicom_media_submission_open": is_scicom_media_submission_open(),
+            "is_scicom_presentation_submission_open": is_scicom_presentation_submission_open(),
+        })
         return context
 
 
-class WorkshopView(ListView):
-    model = workshops_page
-    template_name = 'Workshops.html'
-    context_object_name = 'workshops'
-
-    def get_queryset(self):
-        return workshops_page.objects.last()
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        search_query = self.request.GET.get('search', '')
-
-        if search_query:
-            seminars = Seminar.objects.filter(
-                category=Seminar.WORKSHOP,
-                title__icontains=search_query
-            ).order_by('-date')
-        else:
-            seminars = Seminar.objects.filter(category=Seminar.WORKSHOP).order_by('-date')
-
-        seminars = seminars.annotate(min_price=Min('ticket_categories__price')).prefetch_related('ticket_categories')
-
-        paginator = Paginator(seminars, 4)
-        page_number = self.request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
-
-        num_placeholders = 4 - len(page_obj) if len(page_obj) < 4 else 0
-        images = ImageForPage.objects.filter(category=ImageForPage.WORKSHOP)
-
-        context['images'] = images
-        context['seminar_list'] = page_obj
-        context['num_placeholders'] = num_placeholders
-        context['has_next'] = page_obj.has_next()
-        context['has_previous'] = page_obj.has_previous()
-        context['search_query'] = search_query
-        return context
+def upcoming_events():
+    """Keep past events accessible from the timeline and historical purchases."""
+    today = timezone.localdate()
+    return Seminar.objects.filter(
+        Q(end_date__date__gte=today) | Q(end_date__isnull=True, date__date__gte=today)
+    )
 
 
-class SeminarsView(ListView):
-    model = seminars_page
-    template_name = 'Seminars.html'
-    context_object_name = 'seminars'
-
-    def get_queryset(self):
-        return seminars_page.objects.last()
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        symposium_page = seminars_page.objects.last()
-        context['seminars'] = symposium_page
-        if symposium_page:
-            context['faculties'] = symposium_page.faculties.all()
-        else:
-            context['faculties'] = SymposiumFaculty.objects.none()
-        return context
+def programme():
+    return upcoming_events().annotate(min_price=Min("ticket_categories__price")).prefetch_related(
+        "ticket_categories"
+    ).order_by("date", "pk")
 
 
-class baseView(ListView):
-    model = landing_page
-    template_name = 'index.html'
-    context_object_name = "landing"
+def schedule(events):
+    now = timezone.now()
+    countdown = SymposiumCountdown.objects.filter(date__gt=now).order_by("date").first()
+    months = {}
+    for event in events:
+        month = timezone.localtime(event.date).replace(day=1)
+        months.setdefault(month.strftime("%Y-%m"), month)
+    dates = list(months.values())
+    period = ""
+    if dates:
+        first, last = dates[0], dates[-1]
+        if len(dates) > 1:
+            period = first.strftime("%B" if first.year == last.year else "%B %Y") + " — "
+        period += last.strftime("%B %Y")
+    return {
+        "events": events, "months": dates, "period": period, "countdown": countdown,
+        "next_event": next((event for event in events if event.date > now), None),
+    }
 
-    def get_queryset(self):
-        return landing_page.objects.last()
+
+def directory(request):
+    query = request.GET.get("search", "").strip()
+    events = programme()
+    if query:
+        events = events.filter(title__icontains=query)
+    return {
+        **schedule(events),
+        "search_query": query,
+        "symposia": [event for event in events if event.category == Seminar.SEMINAR],
+        "workshops": [event for event in events if event.category == Seminar.WORKSHOP],
+    }
+
+
+class WorkshopView(TemplateView):
+    template_name = "Workshops.html"
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        search_query = self.request.GET.get('search', '')
+        return {
+            **directory(self.request),
+            "workshop_page": workshops_page.objects.last(),
+            "images": ImageForPage.objects.filter(category=ImageForPage.WORKSHOP),
+        }
 
-        if search_query:
-            seminars = Seminar.objects.filter(title__icontains=search_query).order_by('-date')
-        else:
-            seminars = Seminar.objects.all().order_by('-date')
 
-        paginator = Paginator(seminars, 4)  # Show 4 seminars per page
-        page_number = self.request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
+class SeminarsView(TemplateView):
+    template_name = "Seminars.html"
 
-        # Calculate the number of placeholders needed to maintain the layout
-        num_placeholders = 4 - len(page_obj) if len(page_obj) < 4 else 0
+    def get_context_data(self, **kwargs):
+        return {**directory(self.request), "seminars": seminars_page.objects.last()}
 
-        symposium_countdown = SymposiumCountdown.objects.order_by("-date").first()
-        context['symposium_countdown'] = symposium_countdown
 
-        context['welcoming_speeches'] = WelcomingSpeech.objects.all()
+class baseView(TemplateView):
+    template_name = "index.html"
 
-        context['seminar_list'] = page_obj
-        context['num_placeholders'] = num_placeholders
-        context['has_next'] = page_obj.has_next()
-        context['has_previous'] = page_obj.has_previous()
-        context['search_query'] = search_query
-        return context
+    def get_context_data(self, **kwargs):
+        landing = landing_page.objects.last()
+        about = about_us.objects.last()
+        seminars = seminars_page.objects.last()
+        speeches = landing.welcoming.all() if landing else None
+        return {
+            **directory(self.request),
+            "intro": (about and about.text_section_one) or (landing and landing.text_section_one),
+            "about_us": about,
+            "seminars": seminars,
+            "faculties": seminars.faculties.all() if seminars else [],
+            "welcoming_speeches": speeches or WelcomingSpeech.objects.all(),
+            "sponsors": Sponsor.objects.all().order_by("category", "pk"),
+            "competition": SciComSettings.objects.filter(pk=1).first(),
+        }
 
 
 class TimelineView(TemplateView):
     template_name = "timeline.html"
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        seminars_all = Seminar.objects.all().order_by("date")
-        context["seminars_all"] = seminars_all
-        return context
+        return schedule(Seminar.objects.all().order_by("date", "pk"))
 
 
-class about_us_view(ListView):
-    model = about_us
-    template_name = 'about_us.html'
-    context_object_name = "about_us"
+class about_us_view(TemplateView):
+    template_name = "about_us.html"
 
-    def get_queryset(self):
-        return about_us.objects.last()
+    def get_context_data(self, **kwargs):
+        return {"about_us": about_us.objects.last(), "welcoming_speeches": WelcomingSpeech.objects.all()}
+
+
+def registration(request):
+    return render(request, "jump/registration.html", directory(request))
 
 
 def order_confirmed(request):
@@ -497,8 +445,8 @@ def register(request):
 
 class CheckoutView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
-        cart = get_object_or_404(Cart, user=request.user)
-        if not cart.cartitem_set.exists():
+        cart = Cart.objects.filter(user=request.user).first()
+        if not cart or not cart.cartitem_set.exists():
             messages.error(request, "Your cart is empty.")
             return redirect('cart_detail')
 
@@ -527,12 +475,10 @@ class CheckoutView(LoginRequiredMixin, View):
 
         try:
             with transaction.atomic():
-                cart = Cart.objects.select_for_update().get(user=request.user)
+                cart = get_object_or_404(Cart.objects.select_for_update(), user=request.user)
                 cart_items = list(
-                    cart.cartitem_set.select_related("ticket_category", "ticket_category__seminar")
+                    cart.cartitem_set.select_for_update().select_related("ticket_category").order_by("ticket_category_id")
                 )
-                ticket_category_ids = [item.ticket_category_id for item in cart_items]
-                TicketCategory.objects.select_for_update().filter(id__in=ticket_category_ids)
 
                 if not cart_items:
                     messages.error(request, "Your cart is empty.")
@@ -542,7 +488,7 @@ class CheckoutView(LoginRequiredMixin, View):
                 discount_code = None
                 if request.POST.get('discount_code_form') == "True":
                     code = request.POST.get('discount_code_name')
-                    discount_code = DiscountCode.objects.filter(code=code).first()
+                    discount_code = DiscountCode.objects.filter(code=code, discount_percentage__range=(0, 100)).first()
                     if discount_code and discount_code.is_valid():
                         total = discount_code.apply_discount(total)
 
@@ -564,7 +510,7 @@ class CheckoutView(LoginRequiredMixin, View):
                 # Create OrderItems from CartItems and update ticket categories
                 for cart_item in cart_items:
                     ticket_category = cart_item.ticket_category
-                    if ticket_category.reserved_seats < cart_item.quantity:
+                    if cart_item.quantity < 1 or ticket_category.reserved_seats < cart_item.quantity:
                         raise ValueError("Not enough reserved seats to complete checkout.")
 
                     OrderItem.objects.create(
@@ -574,10 +520,9 @@ class CheckoutView(LoginRequiredMixin, View):
                         price=ticket_category.price,  # Store the price at time of purchase
                     )
                     ticket_category.booked_seats += cart_item.quantity
-                    ticket_category.reserved_seats -= cart_item.quantity
-                    ticket_category.save()
+                    ticket_category.save(update_fields=["booked_seats"])
 
-                # Now we can safely delete the cart items
+                # CartItem's post_delete signal releases each hold exactly once.
                 cart.cartitem_set.all().delete()
 
                 proof = form.save(commit=False)
@@ -613,15 +558,21 @@ class CheckoutView(LoginRequiredMixin, View):
         return redirect('order_confirmed')
 
 
+@login_required
 def apply_discount(request):
     if request.method == 'POST':
-        data = json.loads(request.body)
+        try:
+            data = json.loads(request.body)
+            if not isinstance(data, dict) or not isinstance(data.get('discount_code'), str):
+                raise ValueError
+        except ValueError:
+            return JsonResponse({'success': False, 'message': 'Invalid discount request.'}, status=400)
         discount_code = data.get('discount_code', '')
         cart = get_object_or_404(Cart, user=request.user)
         total = sum(item.total_price() for item in cart.cartitem_set.all())
 
         try:
-            discount = DiscountCode.objects.get(code=discount_code)
+            discount = DiscountCode.objects.get(code=discount_code, discount_percentage__range=(0, 100))
             if discount.is_valid():
                 new_total = discount.apply_discount(total)
                 new_total = round(new_total)  # Round to the nearest integer
@@ -884,7 +835,7 @@ def toggle_scicom_submission_mode(request):
 @login_required
 def profile_view(request):
     orders = Order.objects.filter(user=request.user).order_by('-created_at')
-    return render(request, 'profile.html', {'orders': orders})
+    return render(request, 'tickets/profile.html', {'orders': orders})
 
 
 @login_required
@@ -919,28 +870,8 @@ class SeminarDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        seminar = self.get_object()
-        context['ticket_categories'] = seminar.ticket_categories.all()
-
-        search_query = self.request.GET.get('search', '')
-
-        if search_query:
-            seminars = Seminar.objects.filter(title__icontains=search_query).order_by('date')
-        else:
-            seminars = Seminar.objects.all().order_by('date')
-
-        paginator = Paginator(seminars, 4)
-        page_number = self.request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
-
-        # Calculate the number of placeholders needed to maintain the layout
-        num_placeholders = 4 - len(page_obj) if len(page_obj) < 4 else 0
-
-        context['seminar_list'] = page_obj
-        context['num_placeholders'] = num_placeholders
-        context['has_next'] = page_obj.has_next()
-        context['has_previous'] = page_obj.has_previous()
-        context['search_query'] = search_query
+        context["ticket_categories"] = self.object.ticket_categories.all()
+        context["past"] = not upcoming_events().filter(pk=self.object.pk).exists()
         return context
 
 
@@ -953,17 +884,19 @@ def cart_item_count(request):
 
 class CartDetailView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
-        cart, created = Cart.objects.get_or_create(user=request.user)
-        is_empty = not cart.cartitem_set.exists()
-        cart_items = cart.cartitem_set.all()
-        return render(request, 'tickets/cart_detail.html',
-                      {'cart': cart, 'is_empty': is_empty, 'cart_items': cart_items})
+        cart_items = CartItem.objects.filter(cart__user=request.user).select_related("ticket_category__seminar")
+        return render(request, "tickets/cart_detail.html", {
+            "cart_items": cart_items,
+            "total": sum(item.total_price() for item in cart_items),
+        })
 
 
 class RemoveFromCartView(LoginRequiredMixin, View):
-    def get(self, request, *args, **kwargs):
-        cart_item = get_object_or_404(CartItem, id=kwargs['item_id'])
-        cart_item.delete()
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            cart = get_object_or_404(Cart.objects.select_for_update(), user=request.user)
+            items = cart.cartitem_set.select_for_update().select_related("ticket_category")
+            get_object_or_404(items, pk=kwargs["item_id"]).delete()
         return redirect('cart_detail')
 
 
@@ -972,29 +905,31 @@ class AddToCartView(View):
         if not request.user.is_authenticated:
             return JsonResponse({'success': False, 'message': 'not_authenticated'})
 
-        ticket_category_id = request.POST.get('ticket_category_id')
-        ticket_category = get_object_or_404(TicketCategory, id=ticket_category_id)
-        cart, created = Cart.objects.get_or_create(user=request.user)
-        cart_item, created = CartItem.objects.get_or_create(
-            cart=cart,
-            ticket_category=ticket_category,
-            defaults={'quantity': 0}
-        )
-
-        quantity = int(request.POST.get('quantity', 1))
-
-        if created:
-            cart_item.quantity = quantity
-        else:
-            cart_item.quantity += quantity
-
-        if ticket_category.remaining_seats < quantity:
-            return JsonResponse({'success': False, 'message': 'Not enough remaining seats'})
-
         try:
-            cart_item.save()
-        except ValueError as exc:
-            return JsonResponse({'success': False, 'message': str(exc)})
+            quantity = int(request.POST.get("quantity", 1))
+            category_id = int(request.POST.get("ticket_category_id", ""))
+            if not 0 < category_id < 2**63 or quantity < 1:
+                raise ValueError
+        except ValueError:
+            return JsonResponse({"success": False, "message": "Choose a category and a positive quantity."}, status=400)
+
+        if not upcoming_events().filter(pk=kwargs["seminar_id"]).exists():
+            return JsonResponse({"success": False, "message": "Registration is closed."}, status=400)
+
+        with transaction.atomic():
+            cart, _ = Cart.objects.select_for_update().get_or_create(user=request.user)
+            ticket_category = get_object_or_404(
+                TicketCategory.objects.select_for_update(), pk=category_id, seminar_id=kwargs["seminar_id"]
+            )
+            if ticket_category.remaining_seats < quantity:
+                return JsonResponse({"success": False, "message": "Not enough remaining seats"})
+            cart_item, created = CartItem.objects.get_or_create(
+                cart=cart, ticket_category=ticket_category, defaults={"quantity": quantity}
+            )
+            if not created:
+                cart_item.quantity += quantity
+                cart_item.save()
+                ticket_category.refresh_from_db()
 
         response = {
             'success': True,
@@ -1029,7 +964,8 @@ def confirm_order_view(request, order_id):
 
 
 def ticket_booked_detail(request, ticket_id):
-    ticket = get_object_or_404(Ticket, id=ticket_id)
+    tickets = Ticket.objects.all() if request.user.is_staff else Ticket.objects.filter(order__user=request.user)
+    ticket = get_object_or_404(tickets, id=ticket_id)
 
     return render(request, "tickets/ticket_booked_detail.html", {
         "ticket": ticket,

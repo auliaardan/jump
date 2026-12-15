@@ -1,0 +1,17 @@
+{% if faculties %}
+<section class="section optional-section section-rule" id="faculty"><div class="wrap">
+  <div class="eyebrow">Scientific directory</div>
+  <div class="head"><h2>Meet our<br><em>faculty.</em></h2>
+    <input class="faculty-search" type="search" aria-label="Search faculty" placeholder="Search by name or title">
+  </div>
+  <div class="faculty-grid">
+    {% for person in faculties %}
+    <article class="faculty-card">
+      {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
+      <div class="faculty-copy"><h3>{{ person.name }}</h3><p class="small">{{ person.title }}</p></div>
+    </article>
+    {% endfor %}
+  </div>
+  <p id="no-faculty" role="status" hidden>No matching faculty.</p>
+</div></section>
+{% endif %}

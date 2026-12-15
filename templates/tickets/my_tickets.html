@@ -1,54 +1,15 @@
-{% extends "base.html" %}
-{% block title %}My Tickets{% endblock %}
-
-{% block content %}
-<div class="view-fix py-5">
-  <div class="px-10em" id="MainDiv">
-    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-secondary">
-      <h1 class="h2">My Tickets</h1>
-    </div>
-
-    <div class="table-responsive small">
-      {% if tickets %}
-        <table class="table table-striped table-sm">
-          <thead>
-            <tr>
-              <th>Event</th>
-              <th>Category</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for t in tickets %}
-              <tr>
-                <td>
-                  <strong>{{ t.order_item.ticket_category.seminar.title }}</strong><br>
-                  <small class="text-muted">
-                    {{ t.order_item.ticket_category.seminar.date|date:"d M Y" }}
-                  </small>
-                </td>
-                <td>{{ t.order_item.ticket_category.name }}</td>
-                <td>
-                  {% if t.checked_in %}
-                    <span class="badge bg-secondary">Used</span>
-                  {% else %}
-                    <span class="badge bg-success">Valid</span>
-                  {% endif %}
-                </td>
-                <td class="text-end">
-                  <a href="{% url 'ticket_booked_detail' t.id %}" class="btn btn-primary btn-sm">
-                    View QR
-                  </a>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p>You don’t have any tickets yet.</p>
-      {% endif %}
-    </div>
-  </div>
-</div>
+{% extends 'jump/portal.html' %}
+{% block title %}My tickets{% endblock %}
+{% block heading %}My tickets.{% endblock %}
+{% block panel %}
+{% for ticket in tickets %}
+  {% with event=ticket.order_item.ticket_category.seminar %}
+  <article class="sheet">
+    <span class="status">{% if ticket.checked_in %}Checked in{% else %}Confirmed{% endif %}</span>
+    <h3>{{ event.title }}</h3><p>{% include 'jump/date.html' %}<br>{{ ticket.order_item.ticket_category.name }} · Order #{{ ticket.order_id }}</p>
+    <a href="{% url 'ticket_booked_detail' ticket.pk %}" class="btn btn-primary">View QR ticket <span class="ne" aria-hidden="true">→</span></a>
+  </article>
+  {% endwith %}
+{% empty %}<p class="sheet">Your tickets will appear here after the committee confirms your payment.</p>{% endfor %}
+<a href="{% url 'order_history' %}">My purchases <span class="ne" aria-hidden="true">→</span></a>
 {% endblock %}

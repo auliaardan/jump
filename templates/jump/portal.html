@@ -1,0 +1,9 @@
+{% extends 'jump/base.html' %}
+{% block theme %}participant{% endblock %}
+{% block content %}
+<div class="portal {% block width %}{% endblock %}">
+  <div class="eyebrow">JUMP 2027 / {% block section %}Participant account{% endblock %}</div>
+  <h1>{% block heading %}{% endblock %}</h1>
+  {% block panel %}{% endblock %}
+</div>
+{% endblock %}

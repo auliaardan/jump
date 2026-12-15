@@ -1,0 +1,18 @@
+{% if sponsors %}
+<section class="partners section-rule" id="sponsors"><div class="wrap">
+  <div class="eyebrow">07 / In collaboration</div><div class="head"><h2>Partners &amp; <em>sponsors.</em></h2></div>
+  {% regroup sponsors by category as tiers %}
+  {% for tier in tiers %}
+    <div class="sponsor-tier tier-{{ tier.grouper|lower }}"><h3>{% if tier.grouper == 'Large' %}Platinum{% elif tier.grouper == 'Medium' %}Gold{% else %}Silver{% endif %}</h3>
+    <div class="sponsor-grid">
+    {% for sponsor in tier.list %}
+      <div class="sponsor-tile">
+        {% if sponsor.youtube_video_id %}<a href="https://www.youtube.com/watch?v={{ sponsor.youtube_video_id|urlencode }}">{% elif sponsor.banner %}<a href="{{ sponsor.banner.url }}">{% endif %}
+        {% if sponsor.image %}<img loading="lazy" src="{{ sponsor.image.url }}" alt="{{ sponsor.name }}">{% else %}{{ sponsor.name }}{% endif %}
+        {% if sponsor.youtube_video_id or sponsor.banner %}</a>{% endif %}
+      </div>
+    {% endfor %}
+    </div></div>
+  {% endfor %}
+</div></section>
+{% endif %}

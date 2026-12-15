@@ -1,45 +1,8 @@
-{% extends 'base.html' %}
-{% load static %}
-{% block title %}Workshops | JUMP 2026{% endblock title %}
-
+{% extends 'jump/base.html' %}
+{% block title %}Workshops{% endblock %}
 {% block content %}
-    <div class="d-flex flex-column justify-content-center py-6 animate-on-scroll">
-        <div class="d-flex flex-column justify-content-center margin-auto text-center pad-phone">
-            <h1 class="bold">JUMP 2026 Workshops</h1>
-            <h3>{{ workshops.text_section_one }}</h3>
-        </div>
-    </div>
-    {% include 'tickets/workshop_list.html' with seminars=seminar_list %}
-    <div class="animate-on-scroll py-5 bg-light pxn-5">
-        <div class="bg-light d-flex flex-column justify-content-center py-4">
-            <div class="d-flex flex-column justify-content-center margin-auto text-center pad-phone">
-                <h1 class="bold">Past Events</h1>
-                <h3>{{ workshops.text_section_two }}</h3>
-            </div>
-        </div>
-        <div class="container margin-auto animate-on-scroll">
-            <div class="row">
-                <div id="carouselExampleRide" class="carousel slide" data-bs-ride="true">
-                    <div class="carousel-inner">
-                        {% for image in images %}
-                            <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                                <img src="{{ image.image.url }}" class="d-block carousel-custom-width"
-                                     alt="A picture of past Workshops">
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <button class="carousel-control-prev carousel-bg" type="button" data-bs-target="#carouselExampleRide"
-                            data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Previous</span>
-                    </button>
-                    <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleRide"
-                            data-bs-slide="next">
-                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Next</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-{% endblock content %}
+<form class="wrap search" method="get"><input type="search" name="search" placeholder="Search workshops" aria-label="Workshop title" value="{{ search_query }}"><button class="btn btn-primary">Search</button></form>
+{% include 'jump/workshops.html' %}
+{% if not workshops %}<div class="section wrap"><h2>Workshops</h2><p class="copy">No matching workshops. <a class="textlink" href="{% url 'registration' %}">Explore registration <span class="ne" aria-hidden="true">→</span></a></p></div>{% endif %}
+<div class="wrap resources"><p class="copy">{{ workshop_page.text_section_two|linebreaksbr }}</p>{% include 'jump/gallery.html' %}</div>
+{% endblock %}

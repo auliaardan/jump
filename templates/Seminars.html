@@ -1,130 +1,16 @@
-{% extends 'base.html' %}
-{% block title %}Symposium | JUMP 2026{% endblock title %}
-
+{% extends 'jump/base.html' %}
+{% block title %}Symposium{% endblock %}
 {% block content %}
-    <section class="symposium-flyer">
-        {% if seminars and seminars.flyer_image %}
-            <img src="{{ seminars.flyer_image.url }}" alt="Symposium flyer" class="img-fluid w-100">
-        {% else %}
-            <div class="symposium-flyer-placeholder d-flex align-items-center justify-content-center">
-                <span class="text-muted">Flyer coming soon</span>
-            </div>
-        {% endif %}
-    </section>
-
-    <section class="container py-5 animate-on-scroll">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-6">
-                <h2 class="fw-bold mb-3">At a Glance</h2>
-                {% if seminars and seminars.at_a_glance_text %}
-                    <div class="text-muted">{{ seminars.at_a_glance_text|linebreaks }}</div>
-                {% else %}
-                    <p class="text-muted">Overview details will be announced soon.</p>
-                {% endif %}
-            </div>
-            <div class="col-lg-6">
-                {% if seminars and seminars.at_a_glance_image %}
-                    <img src="{{ seminars.at_a_glance_image.url }}" alt="Symposium overview"
-                         class="img-fluid rounded shadow-sm">
-                {% else %}
-                    <div class="symposium-card-placeholder d-flex align-items-center justify-content-center">
-                        <span class="text-muted">Schedule preview coming soon</span>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    </section>
-
-    <section class="bg-light py-5">
-        <div class="container">
-            <div class="text-center mb-4">
-                <h2 class="fw-bold">Faculties</h2>
-                <p class="text-muted mb-0">Meet the symposium speakers.</p>
-            </div>
-            {% if faculties %}
-                {% with items_per_slide=4 %}
-                    <div id="facultyCarousel" class="carousel slide" data-bs-ride="carousel"
-                         data-bs-interval="4000" data-bs-touch="true">
-                        <div class="carousel-inner">
-                            {% for faculty in faculties %}
-                                {% if forloop.first or forloop.counter0|divisibleby:items_per_slide %}
-                                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                                        <div class="faculty-slide-grid">
-                                {% endif %}
-                                            <div class="symposium-faculty-card text-center">
-                                                <img src="{{ faculty.image.url }}"
-                                                     alt="{{ faculty.name|default:'Symposium speaker' }}"
-                                                     class="faculty-avatar mb-3">
-                                                {% if faculty.name %}
-                                                    <h5 class="mb-1">{{ faculty.name }}</h5>
-                                                {% endif %}
-                                                {% if faculty.title %}
-                                                    <p class="text-muted small mb-0">{{ faculty.title }}</p>
-                                                {% endif %}
-                                            </div>
-                                {% if forloop.counter|divisibleby:items_per_slide or forloop.last %}
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            {% endfor %}
-                        </div>
-                        <button class="carousel-control-prev" type="button" data-bs-target="#facultyCarousel"
-                                data-bs-slide="prev" aria-label="Previous faculty set">
-                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        </button>
-                        <button class="carousel-control-next" type="button" data-bs-target="#facultyCarousel"
-                                data-bs-slide="next" aria-label="Next faculty set">
-                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        </button>
-                    </div>
-                {% endwith %}
-            {% else %}
-                <div class="text-center text-muted">
-                    Speaker lineup will be announced soon.
-                </div>
-            {% endif %}
-        </div>
-    </section>
-
-    <section class="container py-5">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-6">
-                <h2 class="fw-bold mb-3">Venue</h2>
-                {% if seminars and seminars.venue_name %}
-                    <p class="h5 mb-2">{{ seminars.venue_name }}</p>
-                {% else %}
-                    <p class="text-muted">Venue details will be shared soon.</p>
-                {% endif %}
-                {% if seminars and seminars.venue_booking_link %}
-                    <a class="btn btn-outline-primary mt-2" href="{{ seminars.venue_booking_link }}"
-                       target="_blank" rel="noopener noreferrer">
-                        Book the hotel
-                    </a>
-                {% endif %}
-            </div>
-            <div class="col-lg-6">
-                {% if seminars and seminars.venue_image %}
-                    <img src="{{ seminars.venue_image.url }}" alt="{{ seminars.venue_name|default:'Symposium venue' }}"
-                         class="img-fluid rounded shadow-sm">
-                {% else %}
-                    <div class="symposium-card-placeholder d-flex align-items-center justify-content-center">
-                        <span class="text-muted">Venue photo coming soon</span>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    </section>
-
-    <section class="container pb-5 text-center">
-        {% if seminars and seminars.register_seminar %}
-            <a class="btn btn-primary btn-lg"
-               href="{% url 'seminar_detail' seminars.register_seminar.id %}">
-                Register to Symposium
-            </a>
-        {% else %}
-            <button class="btn btn-secondary btn-lg" disabled>
-                Registration opens soon
-            </button>
-        {% endif %}
-    </section>
-{% endblock content %}
+{% include 'jump/symposium.html' %}
+{% if not symposia %}<div class="section wrap"><h2>Symposium</h2><p class="copy">No upcoming symposium dates.</p></div>{% endif %}
+{% if seminars %}
+<div class="wrap resources">
+  {% if seminars.flyer_image %}<a href="{{ seminars.flyer_image.url }}"><img class="feature" src="{{ seminars.flyer_image.url }}" alt="Symposium flyer"></a>{% endif %}
+  <p class="copy">{{ seminars.text_section_two|linebreaksbr }}</p>
+  <p class="copy">{{ seminars.at_a_glance_text|linebreaksbr }}</p>
+  {% if seminars.at_a_glance_image %}<a href="{{ seminars.at_a_glance_image.url }}"><img class="feature" src="{{ seminars.at_a_glance_image.url }}" alt="Programme at a glance"></a>{% endif %}
+</div>
+{% include 'jump/faculty.html' with faculties=seminars.faculties.all %}
+{% include 'jump/venue.html' %}
+{% endif %}
+{% endblock %}

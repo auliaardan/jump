@@ -1,23 +1,11 @@
-{% extends 'base.html' %}
-{% block content %}
-<h1>Order History</h1>
-<table>
-    <thead>
-        <tr>
-            <th>Order ID</th>
-            <th>Created At</th>
-            <th>Status</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for order in orders %}
-        <tr>
-            <td>{{ order.id }}</td>
-            <td>{{ order.created_at }}</td>
-            <td>{{ order.is_confirmed|yesno:"Confirmed,Pending" }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-
+{% extends 'jump/portal.html' %}
+{% block title %}My profile{% endblock %}
+{% block heading %}My profile{% endblock %}
+{% block panel %}
+<div class="sheet">
+  <h3>{{ user.nama_lengkap }}</h3>
+  <p>{{ user.institution }}<br>{{ user.email }}<br>{{ user.Nomor_telpon }}</p>
+  <div class="actions"><a href="{% url 'complete_profile' %}">Edit details</a><a href="{% url 'password_change' %}">Change password</a></div>
+</div>
+<div class="actions"><a href="{% url 'order_history' %}">My purchases ({{ orders|length }}) <span class="ne" aria-hidden="true">→</span></a><a href="{% url 'my_tickets' %}">My tickets <span class="ne" aria-hidden="true">→</span></a></div>
 {% endblock %}

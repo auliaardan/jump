@@ -1,0 +1,8 @@
+{% if symposia %}
+<section class="section symposium" id="symposium"><div class="wrap">
+  <div class="eyebrow">02 / Scientific programme</div>
+  <div class="head"><h2>The main<br><em>symposium.</em></h2><div><p class="copy">{{ seminars.text_section_one|default:"Explore contemporary urology through focused scientific discussions and shared clinical experience." }}</p>
+  {% if request.resolver_match.url_name != 'seminar_page' %}<a class="textlink" href="{% url 'seminar_page' %}">Symposium programme <span class="ne" aria-hidden="true">→</span></a>{% endif %}</div></div>
+  {% for event in symposia %}<article class="sym-grid reveal">{% include 'jump/event.html' %}</article>{% endfor %}
+</div></section>
+{% endif %}

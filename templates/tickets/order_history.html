@@ -1,75 +1,16 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}
-    Order History
-{% endblock title %}
-
-{% block content %}
-    <div class="view-fix py-5">
-        <div class="px-10em" id="MainDiv">
-            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom border-secondary">
-                <h1 id="medicalrecord-header" class="h2">Order History</h1>
-                <a href="{% url 'my_tickets' %}" class="btn btn-primary mb-3">
-                    My Tickets
-                </a>
-
-            </div>
-
-            <div class="table-responsive small">
-                {% if orders %}
-                    <table id="myTable" class="table table-striped table-sm">
-                        <thead>
-                        <tr>
-                            <th scope="col" data-orderable="true">Order ID</th>
-                            <th scope="col" data-orderable="true">Date</th>
-                            <th scope="col" data-orderable="true">Seminars</th>
-                            <th scope="col" data-orderable="true">Status</th>
-                        </tr>
-                        </thead>
-                        <tbody id="table-body">
-                        {% for order in orders %}
-                            <tr>
-                                <td>{{ order.id }}</td>
-                                <td>{{ order.created_at }}</td>
-                                <td>
-                                    <ul>
-                                        <ul>
-                                            {% for item in order.aggregated_items %}
-                                                <li>
-                                                    <strong>{{ item.seminar.title }}</strong>
-                                                    ({{ item.seminar.date|date:"Y-m-d" }})<br>
-                                                    Category: {{ item.ticket_category.name }}<br>
-                                                    Quantity: {{ item.quantity }}
-                                                </li>
-                                                <hr>
-                                            {% endfor %}
-                                        </ul>
-                                    </ul>
-                                </td>
-
-                                <td>
-                                    {% if order.is_confirmed %}
-                                        <span style="color: green">Confirmed</span>
-                                    {% else %}
-                                        <span style="color: red">Pending</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <p>You have no orders.</p>
-                {% endif %}
-            </div>
-        </div>
-
-    </div>
-
-    <script>
-        $(document).ready(function () {
-            $('#myTable').DataTable();
-        });
-    </script>
-{% endblock content %}
+{% extends 'jump/portal.html' %}
+{% load custom_filters %}
+{% block title %}My purchases{% endblock %}
+{% block heading %}My purchases.{% endblock %}
+{% block panel %}
+<div class="actions"><a href="{% url 'registration' %}">Browse events</a><a href="{% url 'my_tickets' %}">My tickets <span class="ne" aria-hidden="true">→</span></a></div>
+{% for order in orders %}
+<article class="sheet">
+  <div class="actions"><b>Order #{{ order.pk }} · {{ order.created_at|date:"j M Y" }}</b><span class="status">{% if order.is_confirmed %}Confirmed{% else %}Awaiting verification{% endif %}</span></div>
+  {% for item in order.aggregated_items %}
+    <div class="line"><div><b>{{ item.seminar.title }}</b><p>{{ item.seminar.date|date:"j M Y" }} · {{ item.ticket_category.name }}</p></div><strong>× {{ item.quantity }}</strong></div>
+  {% endfor %}
+  {% for proof in order.paymentproof_set.all %}<div class="line">Payment submitted <b>{{ proof.price_paid|idr_format }}</b></div>{% endfor %}
+</article>
+{% empty %}<p class="sheet">You have no orders yet.</p>{% endfor %}
+{% endblock %}

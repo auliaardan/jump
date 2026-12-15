@@ -178,8 +178,11 @@ class AcceptedAbstractForm(forms.ModelForm):
             'poster_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://…'}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['abstract'].queryset = SciComSubmission.objects.filter(
+            user=user, submission_type=SciComSubmission.ABSTRACT, is_accepted=True
+        )
         # Show only the abstract_title instead of the default __str__()
         self.fields['abstract'].label_from_instance = lambda obj: obj.abstract_title
 

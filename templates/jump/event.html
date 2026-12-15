@@ -1,0 +1,17 @@
+{% load static custom_filters %}
+<div class="art">
+  {% if event.image %}<a href="{{ event.image.url }}" target="_blank" rel="noopener"><img class="poster" src="{{ event.image.url }}" loading="lazy" alt="{{ event.title }} poster"></a>
+  {% else %}<span class="art-label">JUMP / {{ event.category }}</span><img class="science" src="{% static 'jump/science.svg' %}" alt="">{% endif %}
+</div>
+<div class="sym-content">
+  <h3>{{ event.title }}</h3>
+  <p class="copy">{{ event.description|linebreaksbr }}</p>
+  <div class="meta-list">
+    <div><span>Event date</span><strong>{% include 'jump/date.html' %}</strong></div>
+    {% if event.location %}<div><span>Venue</span><strong>{{ event.location }}</strong></div>{% endif %}
+    {% for category in event.ticket_categories.all %}
+      <div><span>{{ category.name }}</span><strong>{{ category.price|idr_format }} · {% if category.remaining_seats > 0 %}{{ category.remaining_seats }} seats left{% else %}Sold out{% endif %}</strong></div>
+    {% empty %}<div>Registration not yet open</div>{% endfor %}
+  </div>
+  <a class="btn btn-primary" href="{% url 'seminar_detail' event.pk %}">View registration options <span class="ne" aria-hidden="true">→</span></a>
+</div>

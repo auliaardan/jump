@@ -1,0 +1,11 @@
+{% with phones=about_us.whatsapp_numbers.all emails=about_us.email_contact.all %}
+{% if phones or emails %}
+<section class="section optional-section section-rule" id="contact"><div class="wrap">
+  <div class="eyebrow">Event secretariat</div><div class="head"><h2>Get in<br><em>touch.</em></h2></div>
+  <div class="info-grid">
+    {% for phone in phones %}<a class="info-card" href="https://wa.me/{{ phone.number|urlencode }}"><h3>{{ phone.name }}</h3>WhatsApp · {{ phone.number }} <span class="ne" aria-hidden="true">→</span></a>{% endfor %}
+    {% for entry in emails %}<a class="info-card" href="mailto:{{ entry.email }}"><h3>{{ entry.name }}</h3>{{ entry.email }} <span class="ne" aria-hidden="true">→</span></a>{% endfor %}
+  </div>
+</div></section>
+{% endif %}
+{% endwith %}

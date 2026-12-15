@@ -1,0 +1,77 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Jakarta Urology Medical Update{% endblock %} · JUMP 2027</title>
+  <link rel="icon" href="{% static 'images/favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'jump/conference.css' %}">
+  <link rel="stylesheet" href="{% static 'jump/site.css' %}">
+  <script defer src="{% static 'jump/flow.js' %}"></script>
+  <script defer src="{% static 'jump/site.js' %}"></script>
+</head>
+<body class="{% block theme %}public{% endblock %}">
+{% url 'seminar_list' as home %}
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="{{ home }}"><img src="{% static 'jump/jump.webp' %}" alt="JUMP 2027 home"></a>
+    <div class="header-institutions">{% include 'jump/marks.html' %}</div>
+    <nav class="navlinks" id="navlinks" aria-label="Main navigation">
+      <a href="{{ home }}#about">About</a>
+      {% if symposia or request.path != home %}<a href="{% if symposia and request.path == home %}#symposium{% else %}{% url 'seminar_page' %}{% endif %}">Symposium</a>{% endif %}
+      {% if workshops or request.path != home %}<a href="{% if workshops and request.path == home %}#workshops{% else %}{% url 'workshop_page' %}{% endif %}">Workshops</a>{% endif %}
+      <a href="{% if request.path == home %}#abstracts{% else %}{% url 'scicom_page' %}{% endif %}">SciCom</a>
+      {% if events or countdown or request.path != home %}<a href="{% if request.path == home %}#timeline{% else %}{% url 'timeline_page' %}{% endif %}">Timeline</a>{% endif %}
+      <details class="more-nav">
+        <summary>{% if user.is_authenticated %}Account{% else %}More{% endif %}</summary>
+        <div class="more-links">
+          {% if welcoming_speeches %}<a href="{{ home }}#welcome">Welcome</a>{% endif %}
+          {% if faculties %}<a href="{{ home }}#faculty">Faculty</a>{% endif %}
+          {% if sponsors %}<a href="{{ home }}#sponsors">Sponsors</a>{% endif %}
+          {% if about_us.whatsapp_numbers.all or about_us.email_contact.all %}<a href="{{ home }}#contact">Contact</a>{% endif %}
+          {% if user.is_authenticated %}
+            <a href="{% url 'profile' %}">My profile</a>
+            <a href="{% url 'order_history' %}">My purchases</a>
+            <a href="{% url 'my_tickets' %}">My tickets</a>
+            {% if user.is_staff %}
+              <a href="{% url 'admin_dashboard' %}">Orders dashboard</a>
+              <a href="{% url 'scicom_dashboard' %}">SciCom dashboard</a>
+              <a href="{% url 'attendance_dashboard' %}">Attendance</a>
+            {% endif %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="textlink">Sign out</button></form>
+          {% else %}
+            <a href="{% url 'login' %}">Sign in</a><a href="{% url 'signup' %}">Create account</a>
+            <a href="{% url 'order_history' %}">My purchases</a>
+          {% endif %}
+        </div>
+      </details>
+      <a class="nav-purchase" href="{% if user.is_authenticated %}{% url 'cart_detail' %}{% else %}{% url 'login' %}{% endif %}">{% if user.is_authenticated %}Cart{% else %}Sign in{% endif %}</a>
+    </nav>
+    <div class="navactions">
+      {% if user.is_authenticated %}<a id="cart-link" class="btn btn-outline" href="{% url 'cart_detail' %}">Cart · {{ user.cart.cartitem_set.count|default:0 }}</a>
+      {% else %}<a class="btn btn-outline" href="{% url 'login' %}">Sign in</a>{% endif %}
+      <a class="btn btn-primary" href="{% url 'registration' %}">Register <span class="ne" aria-hidden="true">→</span></a>
+      <button class="menu" id="menu" aria-label="Toggle navigation" aria-controls="navlinks" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  {% if messages %}<div class="alerts" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer"><div class="wrap">
+  <div class="foot-grid">
+    <div><img class="foot-logo" src="{% static 'jump/jump.webp' %}" alt="JUMP 2027"><p class="small">Jakarta Urology Medical Update</p></div>
+    <div><h3>Explore</h3><a href="{% url 'about_us' %}">About JUMP</a><a href="{% url 'seminar_page' %}">Symposium</a><a href="{% url 'workshop_page' %}">Workshops</a><a href="{% url 'scicom_page' %}">Scientific competition</a></div>
+    <div><h3>Participants</h3><a href="{% url 'registration' %}">Registration</a><a href="{% url 'order_history' %}">My purchases</a><a href="{% url 'my_tickets' %}">My tickets</a></div>
+  </div>
+  <div class="footer-institutions">
+    <p class="small">Ikatan Ahli Urologi Indonesia · Departemen Urologi FKUI–RSCM</p>
+    <div class="footer-marks">{% include 'jump/marks.html' %}</div>
+  </div>
+  <div class="foot-bottom"><span>JUMP 2027 · Jakarta, Indonesia</span><a href="#main">Back to top ↑</a></div>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 330" fill="none">
+<defs>
+<linearGradient id="docg" x2="1" y2="1">
+<stop stop-color="#e3b075"/>
+<stop offset="1" stop-color="#e25a30"/>
+</linearGradient>
+</defs>
+<circle cx="165" cy="165" r="145" stroke="#ffffff" opacity=".06"/>
+<circle cx="165" cy="165" r="115" stroke="#ffb358" opacity=".2"/>
+<g transform="rotate(-12 165 165)">
+<rect x="77" y="46" width="171" height="236" rx="8" fill="#102a2c" stroke="#75a6a2" stroke-opacity=".55"/>
+<path d="M100 84h76M100 103h113M100 113h94" stroke="#9bc3bb" stroke-opacity=".55" stroke-width="3"/>
+</g>
+<g transform="rotate(9 165 165)">
+<rect x="95" y="48" width="166" height="232" rx="7" fill="#1d3033" stroke="url(#docg)" stroke-width="1.4"/>
+<path d="M117 79h75M117 91h120" stroke="#f3b875" stroke-width="3" stroke-linecap="round"/>
+<rect x="117" y="112" width="122" height="70" rx="4" fill="#112124" stroke="#ffb358" stroke-opacity=".3"/>
+<path d="M129 166l20-20 19 10 24-27 19 9 18-12" stroke="url(#docg)" stroke-width="2"/>
+<path d="M117 200h122M117 211h110M117 222h122M117 233h79M117 254h54" stroke="#a9c4bf" stroke-opacity=".65" stroke-width="2.6" stroke-linecap="round"/>
+</g>
+<circle cx="249" cy="248" r="22" fill="#ff9a3a"/>
+<path d="M238 248h22m-11-11v22" stroke="#102124" stroke-width="2.5"/>
+</svg>

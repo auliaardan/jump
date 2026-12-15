@@ -1,0 +1,25 @@
+{% if events or countdown %}
+<section class="section timeline section-rule" id="timeline"><div class="wrap">
+  <div class="eyebrow">06 / Event timeline</div>
+  <div class="head"><h2>Mark your<br><em>calendar.</em></h2><p class="copy">{{ period }} · Jakarta time (WIB)</p></div>
+  <div class="timeline-grid">
+    {% if countdown or next_event %}<div class="countdown">
+      <span class="tag">Countdown to JUMP</span>
+      <h3>{% if countdown %}{{ countdown.title }}{% else %}{{ next_event.title }}{% endif %}</h3>
+      <div class="count-grid" data-countdown="{% if countdown %}{{ countdown.date|date:'c' }}{% else %}{{ next_event.date|date:'c' }}{% endif %}">
+        <div><strong>—</strong><small>Days</small></div><div><strong>—</strong><small>Hours</small></div>
+        <div><strong>—</strong><small>Mins</small></div><div><strong>—</strong><small>Secs</small></div>
+      </div>
+      <p class="small">{% if countdown %}{{ countdown.date }}{% else %}{{ next_event.date }}{% endif %}</p>
+    </div>
+    {% endif %}
+    {% if events %}<div class="calendar" data-start="{{ next_event.date|date:'Y-m' }}">
+      <div class="months">{% for month in months %}<button class="month" data-month="{{ month|date:'Y-m' }}">{{ month|date:"M Y" }}</button>{% endfor %}</div>
+      <div class="days"></div>
+      {% for event in events %}
+        <a class="schedule-link" data-date="{{ event.date|date:'Y-m-d' }}" href="{% url 'seminar_detail' event.pk %}"><b>{{ event.date|date:"j M" }}</b> <span>{{ event.title }}<br><small>{{ event.date|date:"H:i" }} WIB · {{ event.location|default:"Venue pending" }}</small></span></a>
+      {% endfor %}
+    </div>{% endif %}
+  </div>
+</div></section>
+{% endif %}

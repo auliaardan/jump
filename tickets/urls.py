@@ -10,6 +10,7 @@ from .views import SeminarDetailView, CartDetailView, RemoveFromCartView, AddToC
 
 urlpatterns = [
                   path('', baseView.as_view(), name='seminar_list'),
+                  path('registration/', views.registration, name='registration'),
                   path('timeline/', TimelineView.as_view(), name='timeline_page'),
                   path('submission/create/', create_submission, name='create_submission'),
                   path('submission/accepted/', submit_accepted_abstract, name='submit_accepted_abstract'),

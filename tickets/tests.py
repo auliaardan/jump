@@ -86,7 +86,7 @@ class BookingTests(ParticipantTests):
     def test_remove_releases_reservation(self):
         self.add(2)
         item = CartItem.objects.get()
-        response = self.client.get(reverse("remove_from_cart", args=[item.pk]))
+        response = self.client.post(reverse("remove_from_cart", args=[item.pk]))
         self.assertRedirects(response, reverse("cart_detail"), fetch_redirect_response=False)
         self.assertFalse(CartItem.objects.exists())
         self.assert_inventory(0)
@@ -95,7 +95,7 @@ class BookingTests(ParticipantTests):
         self.add(2)
         item = CartItem.objects.get()
         self.client.force_login(self.other)
-        self.client.get(reverse("remove_from_cart", args=[item.pk]))
+        self.client.post(reverse("remove_from_cart", args=[item.pk]))
         self.assertTrue(CartItem.objects.filter(pk=item.pk, quantity=2).exists())
         self.assert_inventory(2)
 

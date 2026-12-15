@@ -1,32 +1,15 @@
-{% extends "base.html" %}
-{% load crispy_forms_tags %}
-{% load custom_filters %}
-
-{% block title %}
-    SciCom Submission
-{% endblock title %}
-
-{% block content %}
-    <!-- Banner / Hero Section (optional) -->
-    <div
-            class="position-relative"
-            style="
-      background: linear-gradient(180deg, #ffa90a, #ff1d8e);
-      height: 400px;
-      width: 100%;
-    "
-    >
-    </div>
-
-    <div class="container py-4">
-    <div class="card mx-auto" style="max-width:600px;">
-      <div class="card-body">
-        <h2>Submit Presentation and E-Poster Links</h2>
-        <p class="text-muted">Deadline {{ scicom_presentation_deadline_label }}</p>
-        <form method="POST">{% csrf_token %}{{ form|crispy }}
-          <button class="btn btn-primary">Submit</button>
-        </form>
-      </div>
-    </div>
-  </div>
-{% endblock content %}
+{% extends 'jump/portal.html' %}
+{% block title %}Presentation materials{% endblock %}
+{% block section %}Scientific competition{% endblock %}
+{% block heading %}Presentation materials.{% endblock %}
+{% block panel %}
+<div class="sheet">
+  <p>Deadline · {{ scicom_presentation_deadline_label }}</p>
+  <p>Select an accepted abstract and share a Google Drive link to your presentation or poster.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include 'jump/fields.html' %}
+    <button class="btn btn-primary">Submit materials <span class="ne" aria-hidden="true">→</span></button>
+  </form>
+</div>
+{% endblock %}
