@@ -75,3 +75,13 @@ class ContentMetadataTests(TestCase):
         speech.refresh_from_db()
         self.assertEqual(speech.quote, data["quote"])
         self.assertEqual(speech.speech, "Complete address")
+
+    def test_optional_editorial_labels_in_admin(self):
+        from django.contrib import admin
+
+        for model, name, length in ((WelcomingSpeech, "category", 120), (SymposiumFaculty, "topic", 255)):
+            self.assertEqual(getattr(model(), name), "")
+            field = admin.site._registry[model].get_form(None, fields=[name]).base_fields[name]
+            self.assertFalse(field.required)
+            self.assertEqual(field.max_length, length)
+            self.assertEqual(field.clean("  Clinical practice  "), "Clinical practice")

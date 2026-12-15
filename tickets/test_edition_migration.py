@@ -199,3 +199,45 @@ class EditionMigrationTests(TestCase):
         self.assertEqual(list(migrated.order_by("pk").values()), [dict(row, quote="") for row in before])
         page = new.get_model("tickets.landing_page").objects.using(self.alias).get(pk=landing.pk)
         self.assertEqual(page.welcoming.get().pk, selected)
+
+    def test_editorial_labels_preserve_legacy_content(self):
+        old = self.migrate("0006_welcoming_speech_quote")
+        transactions = self.seed(old)
+
+        def rows(apps, model):
+            return apps.get_model("tickets", model).objects.using(self.alias)
+
+        edition = rows(old, "ConferenceEdition").create(name="Legacy", year=2026, is_published=True)
+        rows(old, "ConferenceSiteSettings").update(active_edition_id=edition.pk)
+        rows(old, "Seminar").update(short_title="Clinical", display_order=3, is_published=True)
+        symposium = rows(old, "seminars_page").create()
+        landing = rows(old, "landing_page").create()
+        for published in (True, False):
+            speech = rows(old, "WelcomingSpeech").create(
+                name="Chair", title="Professor", speech="Complete address", quote="Approved words",
+                image="about_us/chair.jpg", is_published=published, display_order=5,
+            )
+            landing.welcoming.add(speech)
+            rows(old, "SymposiumFaculty").create(
+                symposium_page_id=symposium.pk, name="Guest", title="Doctor", scientific_category="Oncology",
+                institution="Hospital", role="Speaker", image="faculty/photo.jpg", display_order=7,
+                is_published=published,
+            )
+
+        def snapshot(apps):
+            data = transactions(apps)
+            for model in ("ConferenceEdition", "ConferenceSiteSettings", "seminars_page", "landing_page",
+                          "WelcomingSpeech", "SymposiumFaculty"):
+                data[model] = list(rows(apps, model).order_by("pk").values())
+            through = apps.get_model("tickets", "landing_page").welcoming.through
+            data["selection"] = list(through.objects.using(self.alias).order_by("pk").values())
+            return data
+
+        expected = snapshot(old)
+        for row in expected["WelcomingSpeech"]:
+            row["category"] = ""
+        for row in expected["SymposiumFaculty"]:
+            row["topic"] = ""
+        new = self.migrate("0007_welcome_category_faculty_topic")
+        self.db.check_constraints()
+        self.assertEqual(snapshot(new), expected)

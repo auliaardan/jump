@@ -163,6 +163,7 @@ class seminars_page(models.Model):
 
 
 class SymposiumFaculty(models.Model):
+    topic = models.CharField(max_length=255, blank=True, default="")
     institution = models.CharField(max_length=200, blank=True, default="")
     scientific_category = models.CharField(max_length=120, blank=True, default="")
     role = models.CharField(max_length=120, blank=True, default="")
@@ -186,6 +187,7 @@ class SymposiumFaculty(models.Model):
 
 
 class WelcomingSpeech(models.Model):
+    category = models.CharField(max_length=120, blank=True, default="")
     display_order = models.PositiveIntegerField(default=0)
     is_published = models.BooleanField(default=False)
 
