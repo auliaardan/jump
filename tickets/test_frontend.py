@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateformat import format as format_date
 
 from .models import (
     CartItem, Order, OrderItem, Seminar, Ticket, TicketCategory, WelcomingSpeech,
@@ -99,3 +100,99 @@ class ParticipantPageTests(TestCase):
         self.assertFalse(CartItem.objects.exists())
         response = self.client.post(reverse("apply_discount"), "{", content_type="application/json")
         self.assertEqual(response.status_code, 400)
+
+
+class ProgrammePresentationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        start = timezone.now() + timedelta(days=15)
+        cls.early = Seminar.objects.create(
+            category=Seminar.WORKSHOP, title="Earlier workshop", date=start, display_order=10,
+        )
+        cls.featured = Seminar.objects.create(
+            category=Seminar.WORKSHOP, title="Official scientific workshop title", short_title="Clinical skills",
+            subtitle="Interpreting complex findings", date=start + timedelta(days=2), location="East Hall",
+            display_order=1, registration_opens_at=start,
+        )
+        cls.tied = Seminar.objects.create(
+            category=Seminar.WORKSHOP, title="Same date workshop", date=start, display_order=10,
+        )
+        cls.categories = [
+            TicketCategory.objects.create(
+                seminar=cls.featured, name=name, price=price, display_order=position, available_seats=4,
+            )
+            for name, price, position in (("Specialist", 200000, 2), ("Trainee", 150000, 1), ("Fellow", 100000, 1))
+        ]
+
+    def test_compact_labels_and_full_preview(self):
+        event = self.featured
+        for route in ("workshop_page", "seminar_list"):
+            page = self.client.get(reverse(route))
+            self.assertContains(page, f'<span class="wname">{event.short_title}</span>')
+            self.assertContains(page, f'<h3>{event.title}</h3>')
+            self.assertContains(page, event.subtitle)
+            self.assertContains(page, format_date(timezone.localtime(event.date), "j F") + " · East Hall")
+            self.assertContains(page, f'<span class="wname">{self.early.title}</span>')
+        self.assertContains(page, 'id="waves"')
+        fallback = self.client.get(reverse("workshop_page"), {"search": self.early.title})
+        self.assertNotContains(fallback, "programme-subtitle")
+        detail = self.client.get(reverse("seminar_detail", args=[event.pk]))
+        self.assertContains(detail, event.title)
+        self.assertContains(detail, event.subtitle)
+
+    def test_directory_order_independent_of_calendar_and_countdown(self):
+        directory = [self.featured, self.early, self.tied]
+        chronological = [self.early, self.tied, self.featured]
+        for route in ("seminar_list", "registration", "workshop_page"):
+            page = self.client.get(reverse(route))
+            self.assertEqual(page.context["workshops"], directory)
+            self.assertEqual(list(page.context["events"]), chronological)
+            self.assertEqual(page.context["next_event"], self.early)
+        timeline = self.client.get(reverse("timeline_page"))
+        self.assertEqual(list(timeline.context["events"]), chronological)
+
+    def test_catalogues_show_and_find_compact_names(self):
+        for route, params in (("registration", {}), ("seminar_catalogue_partial", {}),
+                              ("seminar_catalogue_partial", {"layout": "workshop"})):
+            url = reverse(route)
+            page = self.client.get(url, params)
+            self.assertContains(page, self.featured.subtitle)
+            html = page.content.decode()
+            self.assertLess(html.index(self.featured.short_title), html.index(self.early.title))
+            for name in (self.featured.short_title, self.featured.title):
+                result = self.client.get(url, {**params, "search": name})
+                self.assertContains(result, self.featured.short_title)
+                self.assertNotContains(result, self.early.title)
+
+    def test_category_order_and_independent_minimum_price(self):
+        from .forms import ManualTicketUploadForm
+
+        specialist, trainee, fellow = self.categories
+        expected = [trainee, fellow, specialist]
+        detail = self.client.get(reverse("seminar_detail", args=[self.featured.pk]))
+        self.assertEqual(list(detail.context["ticket_categories"]), expected)
+        home = self.client.get(reverse("seminar_list"))
+        featured = home.context["workshops"][0]
+        self.assertEqual(list(featured.ticket_categories.all()), expected)
+        self.assertEqual(featured.min_price, fellow.price)
+        # Manual selection retains its alphabetical secondary ordering.
+        choices = ManualTicketUploadForm().fields["ticket_category"].queryset
+        self.assertEqual(list(choices), [fellow, trainee, specialist])
+
+    def test_metadata_does_not_gate_booking_or_rename_formal_records(self):
+        event = self.featured
+        user = participant("programme-buyer")
+        self.client.force_login(user)
+        category = self.categories[0]
+        response = self.client.post(reverse("add_to_cart", args=[event.pk]), {
+            "quantity": 1, "ticket_category_id": category.pk,
+        })
+        self.assertTrue(response.json()["success"])
+        order = Order.objects.create(user=user, is_confirmed=True)
+        item = OrderItem.objects.create(order=order, ticket_category=category, price=category.price)
+        ticket = Ticket.objects.create(order=order, order_item=item)
+        for route in ("cart_detail", "checkout", "order_history", "my_tickets"):
+            page = self.client.get(reverse(route))
+            self.assertContains(page, event.title)
+            self.assertNotContains(page, event.short_title)
+        self.assertContains(self.client.get(ticket.get_absolute_url()), event.title)

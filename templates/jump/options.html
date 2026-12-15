@@ -1,7 +1,11 @@
 {% load custom_filters %}
 {% for event in entries %}
 <a class="line option" href="{% url 'seminar_detail' event.pk %}">
-  <div><b>{{ event.title }}</b><p>{% include 'jump/date.html' %} · {{ event.location }}</p></div>
+  <div>
+    <b>{{ event.display_title }}</b>
+    {% if event.subtitle.strip %}<p class="programme-subtitle">{{ event.subtitle }}</p>{% endif %}
+    <p>{% include 'jump/date.html' %} · {{ event.location }}</p>
+  </div>
   <span>{% if event.min_price == None %}Coming soon{% elif event.total_remaining_seats > 0 %}From {{ event.min_price|idr_format }}{% else %}Sold out{% endif %} <span class="ne" aria-hidden="true">→</span></span>
 </a>
 {% endfor %}

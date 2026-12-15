@@ -7,7 +7,11 @@
       {% for event in workshops %}
       <a class="work-item" href="{% url 'seminar_detail' event.pk %}" aria-controls="work-{{ event.pk }}">
         <span class="n">[{{ forloop.counter|stringformat:"02d" }}]</span>
-        <span class="work-label"><span class="wname">{{ event.title }}</span><span class="work-subtitle">{{ event.date|date:"j F" }} · {{ event.location|default:"Jakarta" }}</span></span>
+        <span class="work-label">
+          <span class="wname">{{ event.display_title }}</span>
+          {% if event.subtitle.strip %}<span class="work-subtitle programme-subtitle">{{ event.subtitle }}</span>{% endif %}
+          <span class="work-subtitle">{{ event.date|date:"j F" }} · {{ event.location|default:"Jakarta" }}</span>
+        </span>
         <span class="wa"><span class="ne" aria-hidden="true">→</span></span>
       </a>
       <article class="work-preview" id="work-{{ event.pk }}" {% if not forloop.first %}hidden{% endif %}>{% include 'jump/event.html' %}</article>

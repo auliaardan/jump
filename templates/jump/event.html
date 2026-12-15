@@ -5,6 +5,7 @@
 </div>
 <div class="sym-content">
   <h3>{{ event.title }}</h3>
+  {% if event.subtitle.strip %}<p class="copy programme-subtitle">{{ event.subtitle }}</p>{% endif %}
   <p class="copy">{{ event.description|linebreaksbr }}</p>
   <div class="meta-list">
     <div><span>Event date</span><strong>{% include 'jump/date.html' %}</strong></div>

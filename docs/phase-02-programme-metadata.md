@@ -37,6 +37,24 @@ Editorial status is independent of seat availability, sales windows, conference
 activation, payment and confirmation. A published category can be sold out.
 Changing metadata does not release seats, remove purchases or invalidate tickets.
 
+## Presentation
+
+Compact workshop labels, registration options and AJAX cards use display_title,
+which trims short_title and falls back to the full title when blank. Searches
+match either name. No short titles are generated. Nonblank subtitles appear
+separately from dates and venues. Expanded previews and dedicated detail pages
+retain the official title. Cart, checkout, purchase history, QR details, exports
+and confirmation messages continue using the original title.
+
+Programme directories use display_order, date and primary key ascending. The
+homepage timeline, standalone timeline and next-event countdown use date and
+primary key, independent of editorial priorities. AJAX retains its existing
+past-event scope and now shares the directory order instead of newest first.
+Public categories sort by display_order then primary key. Manual issuance
+choices group by event priority, date, title and event ID, then category
+priority, name and ID. Minimum price remains independent of display priority.
+No ordering is imposed on historical order items.
+
 ## Compatibility evidence
 
 The SQLite migration test seeds the historical 0003 models including both event

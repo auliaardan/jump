@@ -240,7 +240,8 @@ class ManualTicketUploadForm(forms.Form):
         self.fields['user'].queryset = User.objects.order_by('nama_lengkap', 'username')
         self.fields['ticket_category'].queryset = (
             TicketCategory.objects.select_related('seminar')
-            .order_by('seminar__date', 'seminar__title', 'name')
+            .order_by('seminar__display_order', 'seminar__date', 'seminar__title', 'seminar_id',
+                      'display_order', 'name', 'pk')
         )
 
     def clean(self):

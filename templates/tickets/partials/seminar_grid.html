@@ -13,7 +13,8 @@
       </div>
 
       <div class="seminar-meta">
-        <h4 class="seminar-title">{{ seminar.title }}</h4>
+        <h4 class="seminar-title">{{ seminar.display_title }}</h4>
+        {% if seminar.subtitle.strip %}<p class="programme-subtitle">{{ seminar.subtitle }}</p>{% endif %}
 
         <p class="seminar-info">
           <i class="bi bi-calendar-event"></i>

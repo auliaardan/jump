@@ -9,7 +9,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.mail import EmailMessage
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.db.models import Min
 from django.db.models import Sum
 from django.http import HttpResponse
@@ -205,16 +205,9 @@ def seminar_catalogue_partial(request):
     page_number = request.GET.get('page', 1)
     layout = request.GET.get('layout', '').strip()
 
-    qs = Seminar.objects.all().order_by('-date')
-
-    if search_query:
-        qs = qs.filter(title__icontains=search_query)
-
+    qs = programme(Seminar.objects.all(), search_query)
     if category in [Seminar.SEMINAR, Seminar.WORKSHOP]:
         qs = qs.filter(category=category)
-
-    # annotate cheapest price for display
-    qs = qs.annotate(min_price=Min('ticket_categories__price')).prefetch_related('ticket_categories')
 
     paginator = Paginator(qs, 4)  # show more items per page for nicer catalogue
     page_obj = paginator.get_page(page_number)
@@ -331,10 +324,13 @@ def upcoming_events():
     )
 
 
-def programme():
-    return upcoming_events().annotate(min_price=Min("ticket_categories__price")).prefetch_related(
-        "ticket_categories"
-    ).order_by("date", "pk")
+def programme(events, query):
+    if query:
+        events = events.filter(Q(title__icontains=query) | Q(short_title__icontains=query))
+    categories = TicketCategory.objects.order_by("display_order", "pk")
+    return events.annotate(min_price=Min("ticket_categories__price")).prefetch_related(
+        Prefetch("ticket_categories", queryset=categories)
+    ).order_by("display_order", "date", "pk")
 
 
 def schedule(events):
@@ -359,11 +355,10 @@ def schedule(events):
 
 def directory(request):
     query = request.GET.get("search", "").strip()
-    events = programme()
-    if query:
-        events = events.filter(title__icontains=query)
+    events = programme(upcoming_events(), query)
+    # The calendar and countdown use chronology even when the directory is curated.
     return {
-        **schedule(events),
+        **schedule(sorted(events, key=lambda event: (event.date, event.pk))),
         "search_query": query,
         "symposia": [event for event in events if event.category == Seminar.SEMINAR],
         "workshops": [event for event in events if event.category == Seminar.WORKSHOP],
@@ -870,7 +865,7 @@ class SeminarDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ticket_categories"] = self.object.ticket_categories.all()
+        context["ticket_categories"] = self.object.ticket_categories.order_by("display_order", "pk")
         context["past"] = not upcoming_events().filter(pk=self.object.pk).exists()
         return context
 

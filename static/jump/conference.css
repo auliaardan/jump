@@ -1905,6 +1905,9 @@ h3 {
   overflow-wrap: anywhere;
   line-height: 1.14;
 }
+.programme-subtitle {
+  overflow-wrap: anywhere;
+}
 .work-subtitle {
   font-size: 13px;
   line-height: 1.45;
