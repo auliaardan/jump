@@ -7,7 +7,7 @@
 <article class="sheet pass">
   <span class="status">{% if ticket.checked_in %}Checked in · {{ ticket.checked_in_at }}{% else %}Present at check-in{% endif %}</span>
   <h3>{{ item.ticket_category.seminar.title }}</h3>
-  <p>{% include 'jump/date.html' with event=item.ticket_category.seminar %}<br>{{ item.ticket_category.seminar.location }}</p>
+  <p>{% include 'jump/date.html' with event=item.ticket_category.seminar %}{% if item.ticket_category.seminar.location %}<br>{{ item.ticket_category.seminar.location }}{% endif %}</p>
   {% if ticket.qr_image %}<img src="{{ ticket.qr_image.url }}" alt="Ticket QR code">{% else %}<p>QR code unavailable. Please contact the committee.</p>{% endif %}
   <small>{{ ticket.pk }}</small>
   <p><b>{{ ticket.attendee_name|default:order.user.nama_lengkap }}</b><br>{{ item.ticket_category.name }}</p>

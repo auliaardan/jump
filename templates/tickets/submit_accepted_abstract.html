@@ -6,10 +6,15 @@
 <div class="sheet">
   <p>Deadline · {{ scicom_presentation_deadline_label }}</p>
   <p>Select an accepted abstract and share a Google Drive link to your presentation or poster.</p>
+  {% if form.is_bound or form.abstract.field.queryset %}
   <form method="post">
     {% csrf_token %}
     {% include 'jump/fields.html' %}
     <button class="btn btn-primary">Submit materials <span class="ne" aria-hidden="true">→</span></button>
   </form>
+  {% else %}
+    <p role="status">There are no accepted abstracts available for this account.</p>
+    <a href="{% url 'scicom_page' %}">Scientific competition guidelines</a>
+  {% endif %}
 </div>
 {% endblock %}

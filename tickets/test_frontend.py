@@ -196,3 +196,57 @@ class ProgrammePresentationTests(TestCase):
             self.assertContains(page, event.title)
             self.assertNotContains(page, event.short_title)
         self.assertContains(self.client.get(ticket.get_absolute_url()), event.title)
+
+
+class ParticipantNavigationTests(TestCase):
+    def navigation(self, name, *args):
+        page = self.client.get(reverse(name, args=args))
+        self.assertContains(page, 'aria-label="Participant navigation"')
+        return page.content.decode().split('class="participant-nav"', 1)[1].split('</nav>', 1)[0]
+
+    def test_anonymous_account_and_registration_links(self):
+        for page in ("login", "signup", "password_reset", "registration"):
+            nav = self.navigation(page)
+            for route in ("login", "signup", "password_reset", "registration", "cart_detail",
+                          "checkout", "order_history", "my_tickets"):
+                self.assertIn(f'href="{reverse(route)}"', nav)
+            self.assertIn(f'href="{reverse(page)}" aria-current="page"', nav)
+            self.assertNotIn(reverse("admin_dashboard"), nav)
+            self.assertNotIn(reverse("profile"), nav)
+        self.assertEqual(self.client.get(reverse("order_history")).status_code, 302)
+
+    def test_signed_in_account_and_scientific_navigation(self):
+        from .models import SciComSettings
+
+        self.client.force_login(participant("navigation"))
+        settings = SciComSettings.objects.create(
+            pk=1, accepting_new_submissions=True, accepting_presentation_submissions=True,
+            new_submission_deadline=timezone.now()+timedelta(days=1),
+            presentation_submission_deadline=timezone.now()-timedelta(days=1),
+        )
+        nav = self.navigation("profile")
+        for route in ("profile", "password_change", "create_submission"):
+            self.assertIn(reverse(route), nav)
+        for route in ("signup", "login", "admin_dashboard", "submit_accepted_abstract"):
+            self.assertNotIn(reverse(route), nav)
+        settings.accepting_new_submissions = False
+        settings.presentation_submission_deadline = timezone.now()+timedelta(days=1)
+        settings.save()
+        nav = self.navigation("order_history")
+        self.assertNotIn(reverse("create_submission"), nav)
+        self.assertIn(reverse("submit_accepted_abstract"), nav)
+        self.assertContains(self.client.get(reverse("submit_accepted_abstract")), "no accepted abstracts")
+        self.assertContains(self.client.get(reverse("profile")), f'method="post" action="{reverse("logout")}"')
+
+    def test_browse_and_qr_highlight_parent_links(self):
+        user = participant("ticket-holder")
+        self.client.force_login(user)
+        event = Seminar.objects.create(title="Test workshop", date=timezone.now())
+        category = TicketCategory.objects.create(seminar=event)
+        order = Order.objects.create(user=user, is_confirmed=True)
+        item = OrderItem.objects.create(order=order, ticket_category=category, price=category.price)
+        ticket = Ticket.objects.create(order=order, order_item=item)
+        for page, key, active in (("seminar_detail", event.pk, "registration"),
+                                  ("ticket_booked_detail", ticket.pk, "my_tickets")):
+            nav = self.navigation(page, key)
+            self.assertIn(f'href="{reverse(active)}" aria-current="page"', nav)

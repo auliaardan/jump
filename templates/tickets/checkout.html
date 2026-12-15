@@ -17,7 +17,7 @@
 </div>
 <div class="sheet">
   <h3>Bank transfer</h3>
-  {{ payment_method.pay_method|linebreaks }}
+  {{ payment_method.pay_method|editorial_text|linebreaks }}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <input type="hidden" name="discount_code_form" value="False">

@@ -1,0 +1,13 @@
+<nav class="participant-nav" aria-label="Participant navigation">
+  <details open>
+    <summary>Participant menu</summary>
+    <div class="participant-links">
+      {% for title, links in groups %}
+        <h2>{{ title }}</h2>
+        {% for label, href, active in links %}
+          <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </details>
+</nav>

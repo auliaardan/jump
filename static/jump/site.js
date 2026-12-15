@@ -35,6 +35,14 @@
     if (portrait.complete && !portrait.naturalWidth) portrait.remove();
   }
 
+  const participantMenu = document.querySelector(".participant-nav details");
+  if (participantMenu) {
+    const compact = matchMedia("(max-width: 900px)");
+    const syncMenu = () => { participantMenu.open = !compact.matches; };
+    compact.addEventListener("change", syncMenu);
+    syncMenu();
+  }
+
   const search = document.querySelector(".faculty-search");
   if (search) {
     const faculty = all(".faculty-card");

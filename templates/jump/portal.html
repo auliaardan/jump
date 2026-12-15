@@ -1,9 +1,13 @@
 {% extends 'jump/base.html' %}
+{% load participant %}
 {% block theme %}participant{% endblock %}
 {% block content %}
-<div class="portal {% block width %}{% endblock %}">
-  <div class="eyebrow">JUMP 2027 / {% block section %}Participant account{% endblock %}</div>
-  <h1>{% block heading %}{% endblock %}</h1>
-  {% block panel %}{% endblock %}
+<div class="participant-layout wrap">
+  {% participant_navigation request %}
+  <div class="portal {% block width %}{% endblock %}">
+    <div class="eyebrow">Participant centre / {% block section %}Account{% endblock %}</div>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block panel %}{% endblock %}
+  </div>
 </div>
 {% endblock %}
