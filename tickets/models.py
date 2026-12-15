@@ -192,6 +192,7 @@ class WelcomingSpeech(models.Model):
     title = models.TextField(blank=False, default="Sample Description")
     image = models.ImageField(upload_to='about_us/', )
     name = models.TextField(blank=False, default="Sample Description")
+    quote = models.TextField(blank=True, default="")
     speech = models.TextField(blank=False, default="Sample Description")
 
     def __str__(self):

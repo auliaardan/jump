@@ -178,3 +178,24 @@ class EditionMigrationTests(TestCase):
         restored = self.migrate(previous)
         self.db.check_constraints()
         self.assertEqual(snapshot(restored), before)
+
+    def test_optional_quote_keeps_speeches_and_homepage_selection(self):
+        old = self.migrate("0005_content_metadata")
+        speeches = old.get_model("tickets.WelcomingSpeech").objects.using(self.alias)
+        landing = old.get_model("tickets.landing_page").objects.using(self.alias).create()
+        for published in (True, False):
+            speech = speeches.create(
+                name="Guest", title="Chair", speech="First paragraph.\n\nClosing words.",
+                image="about_us/guest.jpg", display_order=4, is_published=published,
+            )
+            if published:
+                landing.welcoming.add(speech)
+        before = list(speeches.order_by("pk").values())
+        selected = landing.welcoming.get().pk
+
+        new = self.migrate("0006_welcoming_speech_quote")
+        self.db.check_constraints()
+        migrated = new.get_model("tickets.WelcomingSpeech").objects.using(self.alias)
+        self.assertEqual(list(migrated.order_by("pk").values()), [dict(row, quote="") for row in before])
+        page = new.get_model("tickets.landing_page").objects.using(self.alias).get(pk=landing.pk)
+        self.assertEqual(page.welcoming.get().pk, selected)

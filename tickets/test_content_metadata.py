@@ -59,3 +59,19 @@ class ContentMetadataTests(TestCase):
         self.assertEqual([sponsor.image.name, sponsor.banner.name, speech.image.name,
                           landing.image_section_two_left.name], paths)
         self.assertTrue(all(file.storage.exists(file.name) for file in files))
+
+    def test_quote_is_optional_and_editable_in_admin(self):
+        from django.contrib import admin
+
+        form = admin.site._registry[WelcomingSpeech].get_form(None)
+        self.assertFalse(form.base_fields["quote"].required)
+        speech = WelcomingSpeech.objects.create(
+            name="Guest", title="Host", speech="Complete address", image="about_us/guest.jpg",
+        )
+        self.assertEqual(speech.quote, "")
+        data = {"name": speech.name, "title": speech.title, "speech": speech.speech,
+                "display_order": 0, "quote": "A separately approved quotation."}
+        form(data, instance=speech).save()
+        speech.refresh_from_db()
+        self.assertEqual(speech.quote, data["quote"])
+        self.assertEqual(speech.speech, "Complete address")
