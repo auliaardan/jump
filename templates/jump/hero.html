@@ -1,4 +1,4 @@
-{% load static %}
+{% load static custom_filters %}
 <section class="hero" id="home">
   <canvas id="waves" data-texture="{% static 'jump/flow.webp' %}" aria-hidden="true"></canvas>
   <div class="hero-grain"></div>
@@ -11,7 +11,7 @@
       <img id="mainLogo" src="{% static 'jump/jump.webp' %}" alt="JUMP 2027 — Jakarta Urology Medical Update">
     </h1>
     <p class="hero-meta">{{ period|default:"Jakarta · Indonesia" }}</p>
-    <p class="hero-sub">A space for scientific exchange, clinical learning and the urology community.</p>
+    <p class="hero-sub">{{ website.hero_description|editorial_text|default:"A space for scientific exchange, clinical learning and the urology community."|linebreaksbr }}</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#registration">Explore registration <span class="ne" aria-hidden="true">→</span></a>
       <a class="btn btn-outline" href="{% if symposia %}#symposium{% elif workshops %}#workshops{% else %}#about{% endif %}">Discover the programme <span class="arrow" aria-hidden="true">↓</span></a>

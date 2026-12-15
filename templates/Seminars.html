@@ -2,13 +2,13 @@
 {% block title %}Symposium{% endblock %}
 {% block content %}
 {% include 'jump/symposium.html' %}
-{% if not symposia %}<div class="section wrap"><h2>Symposium</h2><p class="copy">No upcoming symposium dates.</p></div>{% endif %}
-{% if seminars %}
+{% if not symposia %}<div class="section wrap"><h2>Symposium</h2><p class="copy">No upcoming symposium dates.</p>{% if symposium_intro %}<p class="copy">{{ symposium_intro|linebreaksbr }}</p>{% endif %}</div>{% endif %}
+{% if website %}
 <div class="wrap resources">
-  {% if seminars.flyer_image %}<a href="{{ seminars.flyer_image.url }}"><img class="feature" src="{{ seminars.flyer_image.url }}" alt="Symposium flyer"></a>{% endif %}
+  {% if website.flyer_image %}<a href="{{ website.flyer_image.url }}"><img class="feature" src="{{ website.flyer_image.url }}" alt="Symposium flyer"></a>{% endif %}
   {% if symposium_details %}<p class="copy">{{ symposium_details|linebreaksbr }}</p>{% endif %}
   {% if at_a_glance %}<p class="copy">{{ at_a_glance|linebreaksbr }}</p>{% endif %}
-  {% if seminars.at_a_glance_image %}<a href="{{ seminars.at_a_glance_image.url }}"><img class="feature" src="{{ seminars.at_a_glance_image.url }}" alt="Programme at a glance"></a>{% endif %}
+  {% if website.at_a_glance_image %}<a href="{{ website.at_a_glance_image.url }}"><img class="feature" src="{{ website.at_a_glance_image.url }}" alt="Programme at a glance"></a>{% endif %}
 </div>
 {% include 'jump/faculty.html' %}
 {% include 'jump/venue.html' %}

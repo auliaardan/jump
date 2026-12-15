@@ -1,11 +1,11 @@
-"""Read-only presentation helpers for the current, pre-edition public pages."""
+"""Read-only presentation helpers for the single-conference site."""
 import re
 
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator, validate_email
 from django.db.models import Case, When
 
-from .models import Sponsor, WelcomingSpeech
+from .models import Seminar, Sponsor, WebsiteContent, WelcomingSpeech
 
 
 def text(value):
@@ -58,18 +58,44 @@ def faculty_context(page):
     return {"faculties": people, "faculty_groups": list(groups.values())}
 
 
+def website_content(request):
+    """One read per request, including shared navigation. Never create on GET."""
+    if not hasattr(request, "_website_content"):
+        request._website_content = WebsiteContent.objects.filter(pk=1).first()
+    return request._website_content
+
+
+def countdown_for(page, now):
+    mode = page.countdown_mode if page else WebsiteContent.Mode.AUTOMATIC
+    if mode == WebsiteContent.Mode.CUSTOM:
+        if page.countdown_target and page.countdown_target > now:
+            return {"title": text(page.countdown_title) or "Symposium Countdown",
+                    "date": page.countdown_target}
+    elif mode == WebsiteContent.Mode.AUTOMATIC:
+        # Choose before checking expiry. A later session must not restart the clock.
+        main = Seminar.objects.filter(category=Seminar.SEMINAR, is_published=True).order_by(
+            "display_order", "date", "pk"
+        ).first()
+        if main and main.date > now:
+            return {"title": main.title, "date": main.date}
+
+
+def web_link(value):
+    link = text(value)
+    try:
+        URLValidator(schemes=["http", "https"])(link)
+    except ValidationError:
+        return ""
+    return link
+
+
 def venue_info(page):
-    if not page:
-        return None
-    name = text(page.venue_name)
-    link = text(page.venue_booking_link)
-    if link:
-        try:
-            URLValidator(schemes=["http", "https"])(link)
-        except ValidationError:
-            link = ""
-    if name or link or page.venue_image:
-        return {"name": name, "link": link, "image": page.venue_image}
+    if page:
+        venue = {"name": text(page.venue_name), "address": text(page.venue_address),
+                 "maps": web_link(page.venue_maps_url), "link": web_link(page.venue_booking_url),
+                 "image": page.venue_image}
+        if any(venue.values()):
+            return venue
 
 
 def contacts(about):

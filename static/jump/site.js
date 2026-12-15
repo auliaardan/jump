@@ -134,7 +134,17 @@
   if (clock) {
     const target = Date.parse(clock.dataset.countdown);
     function tick() {
-      const seconds = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      const remaining = target - Date.now();
+      if (!(remaining > 0)) {
+        const timeline = clock.closest("#timeline");
+        clock.closest(".countdown").remove();
+        if (!timeline.querySelector(".calendar")) {
+          timeline.remove();
+          all('a[href="#timeline"]').forEach((link) => link.remove());
+        }
+        return;
+      }
+      const seconds = Math.ceil(remaining / 1000);
       const numbers = [
         seconds / 86400,
         (seconds / 3600) % 24,
@@ -150,7 +160,7 @@
               "0",
             )),
         );
-      if (seconds) setTimeout(tick, 1000);
+      setTimeout(tick, Math.min(remaining, 1000));
     }
     tick();
   }

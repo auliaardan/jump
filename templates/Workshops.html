@@ -5,5 +5,5 @@
 <form class="wrap search" method="get"><input type="search" name="search" placeholder="Search workshops" aria-label="Workshop title" value="{{ search_query }}"><button class="btn btn-primary">Search</button></form>
 {% include 'jump/workshops.html' %}
 {% if not workshops %}<div class="section wrap"><h2>Workshops</h2><p class="copy">No matching workshops. <a class="textlink" href="{% url 'registration' %}">Explore registration <span class="ne" aria-hidden="true">→</span></a></p></div>{% endif %}
-<div class="wrap resources"><p class="copy">{{ workshop_page.text_section_two|editorial_text|linebreaksbr }}</p>{% include 'jump/gallery.html' %}</div>
+<div class="wrap resources">{% if not workshops and workshop_intro %}<p class="copy">{{ workshop_intro|linebreaksbr }}</p>{% endif %}<p class="copy">{{ website.workshop_details|editorial_text|linebreaksbr }}</p>{% include 'jump/gallery.html' %}</div>
 {% endblock %}

@@ -26,19 +26,20 @@
 {% include 'jump/faculty.html' %}
 <section class="section registration section-rule" id="registration"><div class="wrap">
   <div class="eyebrow">04 / Registration</div>
-  <div class="head"><h2>Your learning.<br><em>Your choice.</em></h2><p class="copy">Choose the sessions you want to attend. Each ticket has its own price and availability.</p></div>
+  <div class="head"><h2>Your learning.<br><em>Your choice.</em></h2><p class="copy">{{ website.registration_description|editorial_text|default:"Choose the sessions you want to attend. Each ticket has its own price and availability."|linebreaksbr }}</p></div>
   <div class="package-grid">
     {% if symposia %}<article class="package"><span class="number">01 / SCIENTIFIC</span><h3>Symposium</h3><p>Join the main scientific meeting.</p><a class="btn btn-outline" href="{% url 'registration' %}#symposia">Select symposium <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
     {% if symposia and workshops %}<article class="package featured"><span class="number">02 / COMBINED</span><h3>Symposium + workshops</h3><p>Add individual symposium and workshop tickets to the same cart.</p><a class="btn btn-primary" href="{% url 'registration' %}">Select individual tickets <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
     {% if workshops %}<article class="package"><span class="number">03 / PRACTICAL</span><h3>Workshops</h3><p>Explore individual workshop registration options.</p><a class="btn btn-outline" href="{% url 'registration' %}#workshops">Select workshops <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
     {% if not events %}<p class="copy">Registration dates will appear here when the programme is published.</p>{% endif %}
   </div>
+  {% if booklet_url %}<p><a class="textlink" href="{{ booklet_url }}">Download event booklet ↗</a></p>{% endif %}
   <div class="registration-note"><a class="textlink" href="{% url 'order_history' %}">My Purchase <span class="ne" aria-hidden="true">→</span></a></div>
 </div></section>
 <section class="section abstract section-rule" id="abstracts"><div class="wrap">
   <div class="abstract-panel reveal"><div>
     <div class="eyebrow">05 / Scientific competition</div><h2>Share your<br><em>research.</em></h2>
-    <p class="copy">Enter an educational video or flyer, or submit presentation materials for an accepted abstract.</p>
+    <p class="copy">{{ website.scientific_intro|editorial_text|default:"Enter an educational video or flyer, or submit presentation materials for an accepted abstract."|linebreaksbr }}</p>
     {% if competition.accepting_new_submissions and competition.new_submission_deadline > now %}
       <p class="science-deadline">Video and flyer entries · {{ competition.new_submission_deadline|date:"j M Y, H:i" }} WIB</p>
     {% endif %}

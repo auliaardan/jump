@@ -25,7 +25,8 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView, DetailView, TemplateView
 from openpyxl.workbook import Workbook
 
-from .content import contacts, faculty_context, public_speeches, public_sponsors, text, venue_info
+from .content import (contacts, countdown_for, faculty_context, public_speeches, public_sponsors,
+                      text, venue_info, website_content)
 from .forms import (
     PaymentProofForm,
     ManualTicketUploadForm,
@@ -38,9 +39,9 @@ from .forms import (
     is_scicom_media_submission_open,
     is_scicom_presentation_submission_open,
 )
-from .models import PaymentMethod, Order, landing_page, Cart, CartItem, about_us, seminars_page, \
-    workshops_page, DiscountCode, PaymentProof, scicom_rules, ImageForPage, Sponsor, SciComSubmission, \
-    AcceptedAbstractSubmission, SciComSettings, SymposiumCountdown
+from .models import PaymentMethod, Order, Cart, CartItem, \
+    DiscountCode, PaymentProof, scicom_rules, ImageForPage, Sponsor, SciComSubmission, \
+    AcceptedAbstractSubmission, SciComSettings
 from .models import Seminar, Ticket
 from .models import TicketCategory, OrderItem
 from django.utils.text import slugify
@@ -308,6 +309,7 @@ class ScicomView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update({
+            "website": website_content(self.request),
             "images": ImageForPage.objects.filter(category=ImageForPage.SCICOM),
             "scicom_settings": get_scicom_settings(),
             "scicom_media_deadline_label": get_scicom_media_deadline_label(),
@@ -335,9 +337,9 @@ def programme(events, query):
     ).order_by("display_order", "date", "pk")
 
 
-def schedule(events):
+def schedule(events, page):
     now = timezone.now()
-    countdown = SymposiumCountdown.objects.filter(date__gt=now).order_by("date").first()
+    countdown = countdown_for(page, now)
     months = {}
     for event in events:
         month = timezone.localtime(event.date).replace(day=1)
@@ -358,9 +360,12 @@ def schedule(events):
 def directory(request):
     query = request.GET.get("search", "").strip()
     events = programme(upcoming_events(), query)
-    # The calendar and countdown use chronology even when the directory is curated.
+    page = website_content(request)
     return {
-        **schedule(sorted(events, key=lambda event: (event.date, event.pk))),
+        **schedule(sorted(events, key=lambda event: (event.date, event.pk)), page),
+        "website": page,
+        "workshop_intro": text(page and page.workshop_intro),
+        "symposium_intro": text(page and page.symposium_intro),
         "search_query": query,
         "symposia": [event for event in events if event.category == Seminar.SEMINAR],
         "workshops": [event for event in events if event.category == Seminar.WORKSHOP],
@@ -371,11 +376,8 @@ class WorkshopView(TemplateView):
     template_name = "Workshops.html"
 
     def get_context_data(self, **kwargs):
-        page = workshops_page.objects.last()
         return {
             **directory(self.request),
-            "workshop_page": page,
-            "workshop_intro": text(page and page.text_section_one),
             "images": ImageForPage.objects.filter(category=ImageForPage.WORKSHOP),
         }
 
@@ -384,11 +386,10 @@ class SeminarsView(TemplateView):
     template_name = "Seminars.html"
 
     def get_context_data(self, **kwargs):
-        page = seminars_page.objects.last()
+        page = website_content(self.request)
         return {
-            **directory(self.request), "seminars": page, "venue": venue_info(page),
-            "symposium_intro": text(page and page.text_section_one),
-            "symposium_details": text(page and page.text_section_two),
+            **directory(self.request), "venue": venue_info(page),
+            "symposium_details": text(page and page.symposium_details),
             "at_a_glance": text(page and page.at_a_glance_text),
             **faculty_context(page),
         }
@@ -398,24 +399,18 @@ class baseView(TemplateView):
     template_name = "index.html"
 
     def get_context_data(self, **kwargs):
-        landing = landing_page.objects.last()
-        about = about_us.objects.last()
-        seminars = seminars_page.objects.last()
-        workshops = workshops_page.objects.last()
+        page = website_content(self.request)
 
         def enabled(field):
-            return landing is None or getattr(landing, field)
+            return page is None or getattr(page, field)
 
         return {
             **directory(self.request),
-            "intro": text(about and about.text_section_one) or text(landing and landing.text_section_one),
-            "workshop_intro": text(workshops and workshops.text_section_one),
-            "seminars": seminars,
-            "symposium_intro": text(seminars and seminars.text_section_one),
-            **faculty_context(seminars if enabled("show_faculty") else None),
-            **contacts(about if enabled("show_contacts") else None),
-            "venue": venue_info(seminars) if enabled("show_venue") else None,
-            "welcoming_speeches": public_speeches(landing) if enabled("show_welcoming_speeches") else [],
+            "intro": text(page and page.about_intro),
+            **faculty_context(page if enabled("show_faculty") else None),
+            **contacts(page if enabled("show_contacts") else None),
+            "venue": venue_info(page) if enabled("show_venue") else None,
+            "welcoming_speeches": public_speeches(page) if enabled("show_welcoming_speeches") else [],
             "sponsors": public_sponsors() if enabled("show_sponsors") else [],
             "competition": SciComSettings.objects.filter(pk=1).first(),
             "now": timezone.now(),
@@ -426,24 +421,24 @@ class TimelineView(TemplateView):
     template_name = "timeline.html"
 
     def get_context_data(self, **kwargs):
-        return schedule(Seminar.objects.all().order_by("date", "pk"))
+        return schedule(Seminar.objects.order_by("date", "pk"), website_content(self.request))
 
 
 class about_us_view(TemplateView):
     template_name = "about_us.html"
 
     def get_context_data(self, **kwargs):
-        about = about_us.objects.last()
+        about = website_content(self.request)
         cards = []
         if about:
             for side in ("left", "right"):
-                heading = text(getattr(about, f"subheader_section_two_{side}"))
-                body = text(getattr(about, f"text_section_two_{side}"))
+                heading = text(getattr(about, f"about_{side}_heading"))
+                body = text(getattr(about, f"about_{side}_text"))
                 if heading or body:
                     cards.append((heading, body))
         return {
-            "about_us": about, "intro": text(about and about.text_section_one),
-            "heading": text(about and about.header_section_two), "cards": cards,
+            "website": about, "intro": text(about and about.about_intro),
+            "heading": text(about and about.about_heading), "cards": cards,
             "welcoming_speeches": public_speeches(), **contacts(about),
         }
 

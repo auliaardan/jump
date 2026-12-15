@@ -5,7 +5,10 @@
 <section class="section wrap">
   <div class="eyebrow">Scientific competition</div>
   <div class="head"><h2>Share your<br><em>research.</em></h2>
-    <div class="copy">Submit a Google Drive link that the committee can open. New abstract submissions are closed.
+    <div class="copy">
+      {% if website.scientific_intro|editorial_text %}<p>{{ website.scientific_intro|editorial_text|linebreaksbr }}</p>{% endif %}
+      {{ website.scientific_details|editorial_text|default:"Submit a Google Drive link that the committee can open."|linebreaksbr }}
+      New abstract submissions are closed.
       <p><a class="textlink" href="#scicom-rules">Read guidelines ↓</a></p>
     </div>
   </div>

@@ -1,9 +1,11 @@
 {% extends 'jump/portal.html' %}
+{% load custom_filters %}
 {% block title %}Registration{% endblock %}
 {% block section %}Registration{% endblock %}
 {% block heading %}Choose your programme.{% endblock %}
 {% block panel %}
-<p>Choose an event to see ticket categories and availability. You can add tickets for different events to one cart.</p>
+{% if website.registration_description|editorial_text %}<p>{{ website.registration_description|editorial_text|linebreaksbr }}</p>{% endif %}
+<p>{{ website.registration_instructions|editorial_text|default:"Choose an event to see ticket categories and availability. You can add tickets for different events to one cart."|linebreaksbr }}</p>
 <form class="search" method="get"><input name="search" type="search" value="{{ search_query }}" placeholder="Find a symposium or workshop" aria-label="Event title"><button class="btn btn-primary">Search</button></form>
 {% if search_query %}<a href="{% url 'registration' %}">Clear search ×</a>{% endif %}
 {% if symposia %}<section id="symposia" class="sheet"><h3>Symposium</h3>{% include 'jump/options.html' with entries=symposia %}</section>{% endif %}

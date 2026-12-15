@@ -3,14 +3,14 @@
   <div class="eyebrow">06 / Event timeline</div>
   <div class="head"><h2>Mark your<br><em>calendar.</em></h2><p class="copy">{% if period %}{{ period }} · {% endif %}Jakarta time (WIB)</p></div>
   <div class="timeline-grid">
-    {% if countdown or next_event %}<div class="countdown">
+    {% if countdown %}<div class="countdown">
       <span class="tag">Countdown to JUMP</span>
-      <h3>{% if countdown %}{{ countdown.title }}{% else %}{{ next_event.title }}{% endif %}</h3>
-      <div class="count-grid" data-countdown="{% if countdown %}{{ countdown.date|date:'c' }}{% else %}{{ next_event.date|date:'c' }}{% endif %}">
+      <h3>{{ countdown.title }}</h3>
+      <div class="count-grid" data-countdown="{{ countdown.date|date:'c' }}">
         <div><strong>—</strong><small>Days</small></div><div><strong>—</strong><small>Hours</small></div>
         <div><strong>—</strong><small>Mins</small></div><div><strong>—</strong><small>Secs</small></div>
       </div>
-      <p class="small">{% if countdown %}{{ countdown.date|date:"j F Y, H:i" }} WIB{% else %}{{ next_event.date|date:"j F Y, H:i" }} WIB{% endif %}</p>
+      <p class="small">{{ countdown.date|date:"j F Y, H:i" }} WIB</p>
     </div>
     {% endif %}
     {% if events %}<div class="calendar" data-start="{{ next_event.date|date:'Y-m' }}">
