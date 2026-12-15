@@ -7,12 +7,19 @@
     <div class="sponsor-grid">
     {% for sponsor in tier.list %}
       <div class="sponsor-tile">
-        {% if sponsor.youtube_video_id %}<a href="https://www.youtube.com/watch?v={{ sponsor.youtube_video_id|urlencode }}">{% elif sponsor.banner %}<a href="{{ sponsor.banner.url }}">{% endif %}
-        {% if sponsor.image %}<img loading="lazy" src="{{ sponsor.image.url }}" alt="{{ sponsor.name }}">{% else %}{{ sponsor.name }}{% endif %}
-        {% if sponsor.youtube_video_id or sponsor.banner %}</a>{% endif %}
+        {% if sponsor.image %}<img loading="lazy" src="{{ sponsor.image.url }}" alt="{{ sponsor.name }}">{% else %}<strong>{{ sponsor.name }}</strong>{% endif %}
+        {% if sponsor.banner or sponsor.youtube_video_id %}
+        <div class="sponsor-links">
+          {% if sponsor.banner %}<a href="{{ sponsor.banner.url }}" target="_blank" rel="noopener noreferrer" aria-label="View banner for {{ sponsor.name|default:'sponsor' }}">View banner ↗</a>{% endif %}
+          {% if sponsor.youtube_video_id %}<a href="https://www.youtube.com/watch?v={{ sponsor.youtube_video_id|urlencode:'' }}" target="_blank" rel="noopener noreferrer" aria-label="Watch video for {{ sponsor.name|default:'sponsor' }}">Sponsor video ↗</a>{% endif %}
+        </div>
+        {% endif %}
       </div>
     {% endfor %}
     </div></div>
   {% endfor %}
+  {% if request.resolver_match.url_name != 'sponsors' %}
+    <a class="textlink" href="{% url 'sponsors' %}">All sponsor materials <span class="ne" aria-hidden="true">→</span></a>
+  {% endif %}
 </div></section>
 {% endif %}

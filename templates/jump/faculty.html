@@ -1,30 +1,39 @@
 {% if faculties %}
 <section class="section optional-section section-rule" id="faculty"><div class="wrap">
-  <div class="eyebrow">Scientific directory</div>
+  <div class="eyebrow">Mentorship &amp; scientific directory</div>
   <div class="head"><h2>Meet our<br><em>faculty.</em></h2>
-    <input class="faculty-search" type="search" aria-label="Search faculty" placeholder="Search faculty, institutions or specialties" aria-controls="faculty-list">
+    <p class="copy">Explore the scientific programme by specialty, speaker or session.</p>
   </div>
   <div class="faculty-tools">
+    <input class="faculty-search" type="search" aria-label="Search faculty" placeholder="Search names, institutions or topics" aria-controls="faculty-list">
     <div class="faculty-filters" role="group" aria-label="Scientific category">
       <button type="button" class="faculty-filter active" data-category="" aria-pressed="true">All faculty</button>
-      {% for key, category in faculty_categories %}
-        <button type="button" class="faculty-filter" data-category="{{ key }}" aria-pressed="false">{{ category }}</button>
+      {% for group in faculty_groups %}
+        <button type="button" class="faculty-filter" data-category="{{ group.key }}" aria-pressed="false">{{ group.name }}</button>
       {% endfor %}
       <button type="button" class="textlink" id="clear-faculty">Clear filters</button>
     </div>
+    <p id="faculty-count" class="small" role="status">Showing {{ faculties|length }} of {{ faculties|length }} faculty</p>
   </div>
-  <div class="faculty-grid" id="faculty-list">
-    {% for person in faculties %}
-    <article class="faculty-card" data-category="{{ person.category_key }}">
-      {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
-      <div class="faculty-copy">
-        <h3>{{ person.name }}</h3>
-        {% if person.title %}<p class="small">{{ person.title }}</p>{% endif %}
-        {% if person.institution %}<p>{{ person.institution }}</p>{% endif %}
-        {% if person.role %}<p>{{ person.role }}</p>{% endif %}
-        {% if person.scientific_category %}<p class="topic">{{ person.scientific_category }}</p>{% endif %}
+  <div id="faculty-list">
+    {% for group in faculty_groups %}
+    <div class="faculty-group" data-category="{{ group.key }}">
+      <h3>{{ group.name }}</h3>
+      <div class="faculty-grid">
+        {% for person in group.people %}
+        <article class="faculty-card">
+          {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
+          <div class="faculty-copy">
+            {% if person.role %}<span class="tag">{{ person.role }}</span>{% endif %}
+            <h4>{{ person.name }}</h4>
+            {% if person.title %}<p class="small">{{ person.title }}</p>{% endif %}
+            {% if person.institution %}<p>{{ person.institution }}</p>{% endif %}
+            {% if person.topic %}<p class="topic">{{ person.topic }}</p>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
       </div>
-    </article>
+    </div>
     {% endfor %}
   </div>
   <p id="no-faculty" role="status" hidden>No matching faculty. Try another search or clear filters.</p>

@@ -69,7 +69,11 @@ class ContentPublicationTests(TestCase):
             self.assertNotContains(page, ">Hidden<")
             self.assertNotContains(page, ">Earlier<")
             self.assertContains(page, 'aria-pressed="false">Oncology</button>', count=1)
-            self.assertContains(page, 'class="faculty-filter" data-category=', count=1)
+            self.assertContains(page, 'class="faculty-filter" data-category=', count=2)
+            self.assertContains(page, 'aria-pressed="false">General faculty</button>', count=1)
+            self.assertContains(page, '<h3>Oncology</h3>', count=1)
+            self.assertContains(page, '<h3>General faculty</h3>', count=1)
+            self.assertContains(page, 'Showing 3 of 3 faculty')
             for phrase in ("All faculty", "Professor", "Moderator", "FKUI", "Clear filters", "No matching faculty"):
                 self.assertContains(page, phrase)
             self.assertNotContains(page, '<p class="small"></p>')
@@ -208,3 +212,51 @@ class ContentPublicationTests(TestCase):
         for model in (Seminar, TicketCategory):
             fields = admin.site._registry[model].get_form(request).base_fields
             self.assertFalse({"is_published", "registration_opens_at", "registration_closes_at"} & fields.keys())
+
+    def test_faculty_topics_and_speaker_categories_are_independent(self):
+        symposium = seminars_page.objects.create()
+        for name, category, topic, published in (
+            ("A", "Surgery", "Renal imaging", True), ("B", "Oncology", "   ", True),
+            ("C", "SURGERY", "Surgical planning", True), ("D", "Medicine", "Hidden topic", False),
+        ):
+            SymposiumFaculty.objects.create(
+                symposium_page=symposium, name=name, scientific_category=category, role="Mentor",
+                topic=topic, is_published=published,
+            )
+        speech = WelcomingSpeech.objects.create(
+            name="Chair", title="Director", category="  Leadership  ", speech="Full message",
+            quote="Introductory words", is_published=True,
+        )
+        for route in ("seminar_list", "seminar_page"):
+            page = self.page(route)
+            self.assertContains(page, '<span class="tag">Mentor</span>', count=3)
+            self.assertContains(page, '<p class="topic">', count=2)
+            self.assertNotContains(page, "Hidden topic")
+            html = page.content.decode()
+            self.assertLess(html.index("Renal imaging"), html.index("Surgical planning"))
+            self.assertLess(html.index("Surgical planning"), html.index("<h3>Oncology</h3>"))
+        for route in ("seminar_list", "about_us"):
+            page = self.page(route)
+            self.assertContains(page, '<span class="tag speaker-category">Leadership</span>')
+            self.assertContains(page, "Introductory words")
+            self.assertContains(page, "Full message")
+        speech.category = "  "
+        speech.save()
+        self.assertNotContains(self.page(), "speaker-category")
+
+    def test_independent_promotions_and_footer(self):
+        partner = Sponsor.objects.create(
+            name="Partner", is_published=True, image="logo.jpg", banner="banner.jpg",
+            youtube_video_id="samplevideo",
+        )
+        for route in ("seminar_list", "sponsors"):
+            page = self.page(route)
+            self.assertContains(page, f'href="{partner.banner.url}" target="_blank" rel="noopener noreferrer"')
+            self.assertContains(page, 'href="https://www.youtube.com/watch?v=samplevideo"')
+            self.assertContains(page, 'src="/media/logo.jpg"', count=1)
+            footer = page.content.decode().split('<footer class="footer">')[1]
+            self.assertIn('href="#sponsors"', footer)
+            for name in ("timeline_page", "order_history", "my_tickets", "registration", "scicom_page"):
+                self.assertIn(f'href="{reverse(name)}"', footer)
+        landing_page.objects.create(show_sponsors=False)
+        self.assertNotContains(self.page(), 'href="#sponsors"')

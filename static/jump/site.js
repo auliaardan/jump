@@ -1,15 +1,28 @@
 (() => {
   const all = (selector) => Array.from(document.querySelectorAll(selector));
+  for (const link of all(".navlinks a, .navactions a")) {
+    if (!link.hash && link.pathname === location.pathname)
+      link.setAttribute("aria-current", "page");
+  }
   const menu = document.querySelector(".more-nav");
+  const toggle = document.querySelector("#menu");
+  toggle.addEventListener("click", (event) => {
+    if (!event.detail && toggle.getAttribute("aria-expanded") === "true")
+      document.querySelector("#navlinks a").focus();
+  });
   document.addEventListener("click", (event) => {
     if (!menu.contains(event.target) || event.target.closest("a"))
       menu.open = false;
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      menu.open = false;
-      if (document.querySelector(".nav.open"))
-        document.querySelector("#menu").click();
+      if (menu.open) {
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      } else if (document.querySelector(".nav.open")) {
+        toggle.click();
+        toggle.focus();
+      }
     }
   });
 
@@ -17,7 +30,7 @@
     button.onclick = () =>
       document.getElementById(button.dataset.dialog).showModal();
   }
-  for (const portrait of all(".welcome-portrait")) {
+  for (const portrait of all(".welcome-portrait, .faculty-card img")) {
     portrait.addEventListener("error", () => portrait.remove());
     if (portrait.complete && !portrait.naturalWidth) portrait.remove();
   }
@@ -26,22 +39,32 @@
   if (search) {
     const faculty = all(".faculty-card");
     const filters = all(".faculty-filter");
+    const groups = all(".faculty-group");
+    const count = document.querySelector("#faculty-count");
     let category = "";
     function updateFaculty() {
       const term = search.value.trim().toLowerCase();
-      for (const card of faculty) {
-        card.hidden =
-          (category !== "" && card.dataset.category !== category) ||
-          !card.textContent.toLowerCase().includes(term);
+      let matches = 0;
+      for (const group of groups) {
+        const eligible = !category || group.dataset.category === category;
+        let visible = 0;
+        for (const card of group.querySelectorAll(".faculty-card")) {
+          card.hidden = !eligible || !(
+            group.dataset.category.includes(term) ||
+            card.textContent.toLowerCase().includes(term)
+          );
+          if (!card.hidden) visible++;
+        }
+        group.hidden = !visible;
+        matches += visible;
       }
+      count.textContent = `Showing ${matches} of ${faculty.length} faculty`;
       for (const button of filters) {
         const selected = button.dataset.category === category;
         button.classList.toggle("active", selected);
         button.setAttribute("aria-pressed", String(selected));
       }
-      document.querySelector("#no-faculty").hidden = faculty.some(
-        (card) => !card.hidden,
-      );
+      document.querySelector("#no-faculty").hidden = matches > 0;
     }
     search.addEventListener("input", updateFaculty);
     for (const button of filters) {
@@ -132,6 +155,7 @@
       button.classList.toggle("active", button === tab);
       button.setAttribute("aria-pressed", String(button === tab));
     }
+    document.querySelector(".calendar-title").textContent = tab.getAttribute("aria-label");
     const days = document.querySelector(".days");
     days.replaceChildren();
     const addCell = (value, style) => {

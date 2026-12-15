@@ -1,7 +1,7 @@
 {% if workshops %}
 <section class="section workshop section-rule" id="workshops"><div class="wrap">
   <div class="eyebrow">03 / Practical learning</div>
-  <div class="head"><h2>Beyond the<br><em>symposium.</em></h2><p class="copy">{{ workshop_page.text_section_one|default:"Explore the workshops, their scientific focus and individual ticket options." }}</p></div>
+  <div class="head"><h2>Beyond the<br><em>symposium.</em></h2><p class="copy">{{ workshop_intro|default:"Explore the workshops, their scientific focus and individual ticket options." }}</p></div>
   <div class="workshop-grid">
     <div class="work-list" aria-label="Workshop directory">
       {% for event in workshops %}
@@ -10,7 +10,7 @@
         <span class="work-label">
           <span class="wname">{{ event.display_title }}</span>
           {% if event.subtitle.strip %}<span class="work-subtitle programme-subtitle">{{ event.subtitle }}</span>{% endif %}
-          <span class="work-subtitle">{{ event.date|date:"j F" }} · {{ event.location|default:"Jakarta" }}</span>
+          <span class="work-subtitle">{{ event.date|date:"j F" }}{% if event.location %} · {{ event.location }}{% endif %}</span>
         </span>
         <span class="wa"><span class="ne" aria-hidden="true">→</span></span>
       </a>

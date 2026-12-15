@@ -1,6 +1,9 @@
 from django import template
 
+from tickets.content import text
+
 register = template.Library()
+register.filter("editorial_text", text)
 
 
 @register.filter

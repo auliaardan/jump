@@ -1,22 +1,43 @@
 {% extends 'jump/base.html' %}
+{% load static custom_filters %}
 {% block title %}Scientific competition{% endblock %}
 {% block content %}
 <section class="section wrap">
-  <div class="eyebrow">Scientific competition</div><div class="head"><h2>Share your<br><em>research.</em></h2></div>
+  <div class="eyebrow">Scientific competition</div>
+  <div class="head"><h2>Share your<br><em>research.</em></h2>
+    <div class="copy">Submit a Google Drive link that the committee can open. New abstract submissions are closed.
+      <p><a class="textlink" href="#scicom-rules">Read guidelines ↓</a></p>
+    </div>
+  </div>
   <div class="info-grid" id="scicom-join">
-    <article class="info-card"><h3>Educational video &amp; flyer</h3><p>Deadline · {{ scicom_media_deadline_label }}</p>
-      {% if scicom_settings.accepting_new_submissions and is_scicom_media_submission_open %}<a class="btn btn-primary" href="{% url 'create_submission' %}">Submit an entry <span class="ne" aria-hidden="true">→</span></a>{% else %}<span class="tag">Submissions closed</span>{% endif %}
+    <article class="info-card">
+      <h3>Educational video &amp; flyer</h3>
+      <p>Deadline · {{ scicom_media_deadline_label }}</p>
+      {% if scicom_settings.accepting_new_submissions and is_scicom_media_submission_open %}
+        <a class="btn btn-primary" href="{% url 'create_submission' %}">Submit an entry <span class="ne" aria-hidden="true">→</span></a>
+      {% else %}<span class="tag">Submissions closed</span>{% endif %}
     </article>
-    <article class="info-card"><h3>Accepted presentations</h3><p>Deadline · {{ scicom_presentation_deadline_label }}</p>
-      {% if scicom_settings.accepting_presentation_submissions and is_scicom_presentation_submission_open %}<a class="btn btn-primary" href="{% url 'submit_accepted_abstract' %}">Submit materials <span class="ne" aria-hidden="true">→</span></a>{% else %}<span class="tag">Submissions closed</span>{% endif %}
+    <article class="info-card">
+      <h3>Accepted presentations</h3>
+      <p>Deadline · {{ scicom_presentation_deadline_label }}</p>
+      {% if scicom_settings.accepting_presentation_submissions and is_scicom_presentation_submission_open %}
+        <a class="btn btn-primary" href="{% url 'submit_accepted_abstract' %}">Submit materials <span class="ne" aria-hidden="true">→</span></a>
+      {% else %}<span class="tag">Submissions closed</span>{% endif %}
     </article>
   </div>
-  <div id="scicom-rules"></div>
-  {% for rule in scicom_rules %}
-    <article class="guideline"><h3>{{ rule.rule_name }}</h3><div class="copy">{{ rule.rule_description|linebreaks }}</div>
-      {% if rule.pdf_file %}<a class="textlink" href="{{ rule.pdf_file.url }}">Download guidelines ↓</a>{% endif %}
-    </article>
-  {% endfor %}
+  <div id="scicom-rules" class="guideline">
+    <div class="eyebrow">Submission guidelines</div>
+    <p class="copy">Use the presentation pathway only for an abstract accepted under your account.</p>
+    {% for rule in scicom_rules %}
+      {% if rule.rule_name|editorial_text or rule.rule_description|editorial_text or rule.pdf_file %}
+      <article class="guideline">
+        {% if rule.rule_name|editorial_text %}<h3>{{ rule.rule_name }}</h3>{% endif %}
+        {{ rule.rule_description|editorial_text|linebreaks }}
+        {% if rule.pdf_file %}<a class="textlink" href="{{ rule.pdf_file.url }}">Download guidelines ↓</a>{% endif %}
+      </article>
+      {% endif %}
+    {% endfor %}
+  </div>
   {% include 'jump/gallery.html' %}
 </section>
 {% endblock %}

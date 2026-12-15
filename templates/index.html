@@ -14,7 +14,7 @@
       </div>
     </div>
     {% if events %}<div class="stats">
-      <div class="stat"><strong>2027<span>.</span></strong><small>Edition</small></div>
+      <div class="stat"><strong>{{ symposia|length }}<span>.</span></strong><small>{{ symposia|length|pluralize:"Symposium,Symposia" }}</small></div>
       <div class="stat"><strong>{{ workshops|length }}<span>.</span></strong><small>Workshops</small></div>
       <div class="stat"><strong>{{ events.0.date|date:"M" }}{% if months|length > 1 %}–{{ months|last|date:"M" }}{% endif %}<span>.</span></strong><small>Event period</small></div>
     </div>{% endif %}
@@ -26,20 +26,29 @@
 {% include 'jump/faculty.html' %}
 <section class="section registration section-rule" id="registration"><div class="wrap">
   <div class="eyebrow">04 / Registration</div>
-  <div class="head"><h2>Your learning.<br><em>Your choice.</em></h2><p class="copy">Choose individual tickets and review them together in your cart.</p></div>
+  <div class="head"><h2>Your learning.<br><em>Your choice.</em></h2><p class="copy">Choose the sessions you want to attend. Each ticket has its own price and availability.</p></div>
   <div class="package-grid">
     {% if symposia %}<article class="package"><span class="number">01 / SCIENTIFIC</span><h3>Symposium</h3><p>Join the main scientific meeting.</p><a class="btn btn-outline" href="{% url 'registration' %}#symposia">Select symposium <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
-    {% if symposia and workshops %}<article class="package featured"><span class="number">02 / COMBINED</span><h3>Symposium + workshops</h3><p>Select tickets across the programme for one checkout.</p><a class="btn btn-primary" href="{% url 'registration' %}">Select individual tickets <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
+    {% if symposia and workshops %}<article class="package featured"><span class="number">02 / COMBINED</span><h3>Symposium + workshops</h3><p>Add individual symposium and workshop tickets to the same cart.</p><a class="btn btn-primary" href="{% url 'registration' %}">Select individual tickets <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
     {% if workshops %}<article class="package"><span class="number">03 / PRACTICAL</span><h3>Workshops</h3><p>Explore individual workshop registration options.</p><a class="btn btn-outline" href="{% url 'registration' %}#workshops">Select workshops <span class="ne" aria-hidden="true">→</span></a></article>{% endif %}
     {% if not events %}<p class="copy">Registration dates will appear here when the programme is published.</p>{% endif %}
   </div>
-  <div class="registration-note"><a class="textlink" href="{% url 'order_history' %}">My purchases <span class="ne" aria-hidden="true">→</span></a></div>
+  <div class="registration-note"><a class="textlink" href="{% url 'order_history' %}">My Purchase <span class="ne" aria-hidden="true">→</span></a></div>
 </div></section>
 <section class="section abstract section-rule" id="abstracts"><div class="wrap">
   <div class="abstract-panel reveal"><div>
     <div class="eyebrow">05 / Scientific competition</div><h2>Share your<br><em>research.</em></h2>
-    <p class="copy">{% if competition.accepting_new_submissions %}Educational video and flyer deadline · {{ competition.new_submission_deadline }}{% elif competition.accepting_presentation_submissions %}Presentation deadline · {{ competition.presentation_submission_deadline }}{% else %}Explore scientific competition guidelines and submission dates for educational videos, flyers and accepted presentations.{% endif %}</p>
-    <a class="btn btn-primary" href="{% url 'scicom_page' %}">Explore submissions <span class="ne" aria-hidden="true">→</span></a>
+    <p class="copy">Enter an educational video or flyer, or submit presentation materials for an accepted abstract.</p>
+    {% if competition.accepting_new_submissions and competition.new_submission_deadline > now %}
+      <p class="science-deadline">Video and flyer entries · {{ competition.new_submission_deadline|date:"j M Y, H:i" }} WIB</p>
+    {% endif %}
+    {% if competition.accepting_presentation_submissions and competition.presentation_submission_deadline > now %}
+      <p class="science-deadline">Presentations · {{ competition.presentation_submission_deadline|date:"j M Y, H:i" }} WIB</p>
+    {% endif %}
+    <div class="actions">
+      <a class="btn btn-primary" href="{% url 'scicom_page' %}">Explore submissions <span class="ne" aria-hidden="true">→</span></a>
+      <a class="btn btn-outline" href="{% url 'scicom_page' %}#scicom-rules">Guidelines</a>
+    </div>
   </div><div class="abstract-art"><img src="{% static 'jump/research.svg' %}" alt=""></div></div>
 </div></section>
 {% include 'jump/timeline.html' %}

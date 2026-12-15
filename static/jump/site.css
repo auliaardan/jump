@@ -496,3 +496,130 @@ dialog p {
     padding-inline: 2px;
   }
 }
+
+/* Editorial sections and shared navigation */
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+.navlinks a[aria-current="page"] {
+  color: var(--gold);
+}
+.speaker-category,
+.faculty-copy .tag {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+}
+.faculty-group h3,
+.faculty-copy h4,
+.foot-grid a,
+.sponsor-tile {
+  overflow-wrap: anywhere;
+}
+.faculty-copy h4 {
+  letter-spacing: -.025em;
+}
+.faculty-card img.person-photo {
+  object-fit: contain;
+  background: #102126;
+}
+.sponsor-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.sponsor-links a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #175b59;
+  text-underline-offset: 3px;
+}
+.sponsor-links a:focus-visible {
+  outline-color: #175b59;
+}
+.foot-grid > * {
+  min-width: 0;
+}
+.foot-logo {
+  max-width: 100%;
+}
+.work-item {
+  scroll-margin-top: calc(var(--nav-h) + 10px);
+}
+.work-item .n {
+  font-variant-numeric: tabular-nums;
+}
+.work-preview:not([hidden]) {
+  animation: preview-in .22s ease-out;
+}
+@keyframes preview-in {
+  from { opacity: .55; }
+}
+.abstract-panel .actions {
+  justify-content: flex-start;
+}
+.science-deadline {
+  color: var(--gold);
+  margin-block: 6px;
+  font-size: 15px;
+}
+.calendar-title {
+  font-weight: 500;
+  margin-bottom: 18px;
+}
+.months {
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+}
+.count-grid {
+  grid-template-columns: minmax(min-content, 1.3fr) repeat(3, minmax(0, 1fr));
+}
+.schedule-link {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.schedule-link small {
+  color: var(--muted);
+}
+.schedule-link:hover b,
+#contact .info-card:hover h3 {
+  color: var(--orange);
+}
+#venue .textlink {
+  margin-top: 14px;
+}
+#venue .feature {
+  margin-top: 34px;
+  border-radius: 12px;
+}
+@media (min-width: 781px) and (max-width: 1199px) {
+  .nav .navactions .btn-outline {
+    display: none;
+  }
+  .navlinks a.nav-purchase {
+    display: block;
+  }
+  .navlinks {
+    gap: 10px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 781px) and (max-width: 970px) {
+  .navlinks > a.nav-purchase:last-child {
+    display: none;
+  }
+  .nav-inner, .navlinks { gap: 7px; }
+  .navlinks { font-size: 10px; }
+}
+@media (max-width: 780px) {
+  .more-links { max-height: none; }
+  .header-institutions { display: flex; }
+  .nav .menu { flex-shrink: 0; }
+  .registration .package { min-height: 0; }
+  .faculty-card .tag { font-size: 9px; padding: 5px 7px; }
+}
+@media (max-width: 480px) {
+  .faculty-grid { grid-template-columns: 1fr; }
+  .faculty-card img.person-photo { height: 220px; }
+}

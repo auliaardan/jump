@@ -371,9 +371,11 @@ class WorkshopView(TemplateView):
     template_name = "Workshops.html"
 
     def get_context_data(self, **kwargs):
+        page = workshops_page.objects.last()
         return {
             **directory(self.request),
-            "workshop_page": workshops_page.objects.last(),
+            "workshop_page": page,
+            "workshop_intro": text(page and page.text_section_one),
             "images": ImageForPage.objects.filter(category=ImageForPage.WORKSHOP),
         }
 
@@ -399,6 +401,7 @@ class baseView(TemplateView):
         landing = landing_page.objects.last()
         about = about_us.objects.last()
         seminars = seminars_page.objects.last()
+        workshops = workshops_page.objects.last()
 
         def enabled(field):
             return landing is None or getattr(landing, field)
@@ -406,6 +409,7 @@ class baseView(TemplateView):
         return {
             **directory(self.request),
             "intro": text(about and about.text_section_one) or text(landing and landing.text_section_one),
+            "workshop_intro": text(workshops and workshops.text_section_one),
             "seminars": seminars,
             "symposium_intro": text(seminars and seminars.text_section_one),
             **faculty_context(seminars if enabled("show_faculty") else None),
@@ -414,6 +418,7 @@ class baseView(TemplateView):
             "welcoming_speeches": public_speeches(landing) if enabled("show_welcoming_speeches") else [],
             "sponsors": public_sponsors() if enabled("show_sponsors") else [],
             "competition": SciComSettings.objects.filter(pk=1).first(),
+            "now": timezone.now(),
         }
 
 

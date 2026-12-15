@@ -33,28 +33,29 @@ def public_speeches(landing=None):
     speeches = source.filter(is_published=True).order_by("display_order", "pk")
     return [
         {"pk": person.pk, "name": text(person.name), "title": text(person.title),
-         "image": person.image, "quote": person.quote.strip(), "speech": person.speech}
+         "category": text(person.category), "image": person.image, "quote": person.quote.strip(), "speech": person.speech}
         for person in speeches if text(person.name) and text(person.speech)
     ]
 
 
 def faculty_context(page):
     people = []
-    categories = {}
+    groups = {}
     if page:
         for person in page.faculties.filter(is_published=True).order_by("display_order", "pk"):
             if not text(person.name):
                 continue
-            category = text(person.scientific_category)
+            category = text(person.scientific_category) or "General faculty"
             key = category.casefold()
-            if key:
-                categories.setdefault(key, category)
-            people.append({
+            group = groups.setdefault(key, {"key": key, "name": category, "people": []})
+            member = {
                 "name": text(person.name), "image": person.image, "title": text(person.title),
                 "institution": text(person.institution), "role": text(person.role),
-                "scientific_category": category, "category_key": key,
-            })
-    return {"faculties": people, "faculty_categories": list(categories.items())}
+                "topic": text(person.topic),
+            }
+            people.append(member)
+            group["people"].append(member)
+    return {"faculties": people, "faculty_groups": list(groups.values())}
 
 
 def venue_info(page):

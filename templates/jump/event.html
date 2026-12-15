@@ -4,9 +4,10 @@
   {% else %}<span class="art-label">JUMP / {{ event.category }}</span><img class="science" src="{% static 'jump/science.svg' %}" alt="">{% endif %}
 </div>
 <div class="sym-content">
+  {% if event.min_price != None %}<span class="tag">From {{ event.min_price|idr_format }}</span>{% endif %}
   <h3>{{ event.title }}</h3>
   {% if event.subtitle.strip %}<p class="copy programme-subtitle">{{ event.subtitle }}</p>{% endif %}
-  <p class="copy">{{ event.description|linebreaksbr }}</p>
+  {% if event.description|editorial_text %}<p class="copy">{{ event.description|linebreaksbr }}</p>{% endif %}
   <div class="meta-list">
     <div><span>Event date</span><strong>{% include 'jump/date.html' %}</strong></div>
     {% if event.location %}<div><span>Venue</span><strong>{{ event.location }}</strong></div>{% endif %}
