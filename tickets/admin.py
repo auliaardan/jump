@@ -1,8 +1,8 @@
 from django.contrib import admin
 
-from .models import Seminar, Order, PaymentProof, landing_page, about_us, seminars_page, workshops_page, Cart, CartItem, \
+from .models import Seminar, Order, PaymentProof, WebsiteContent, Cart, CartItem, \
     WhatsAppNumber, email_contact, PaymentMethod, DiscountCode, WelcomingSpeech, TicketCategory, scicom_rules, qrcode, \
-    Sponsor, ImageForPage, SciComSubmission, SciComSettings, SymposiumFaculty, SymposiumCountdown
+    Sponsor, ImageForPage, SciComSubmission, SciComSettings, SymposiumFaculty
 
 
 @admin.register(TicketCategory)
@@ -17,7 +17,7 @@ admin.site.register(PaymentProof)
 admin.site.register(PaymentMethod)
 admin.site.register(DiscountCode)
 admin.site.register(ImageForPage)
-admin.site.register(SymposiumCountdown)
+
 
 
 @admin.register(SciComSettings)
@@ -94,50 +94,14 @@ class SeminarAdmin(admin.ModelAdmin):
     inlines = [TicketCategoryInline]
 
 
-class WhatsAppNumberInline(admin.TabularInline):
-    model = about_us.whatsapp_numbers.through
-    extra = 1
-
-
-class PhoneNumberInline(admin.TabularInline):
-    model = about_us.email_contact.through
-    extra = 1
-
-
-class WelcomingSpeechesInline(admin.TabularInline):
-    model = landing_page.welcoming.through
-    extra = 1
-
-
 @admin.register(WelcomingSpeech)
 class WelcomingSpeechesAdmin(admin.ModelAdmin):
     list_display = ('name', 'title', 'display_order', 'is_published')
 
 
-@admin.register(about_us)
-class AboutUsAdmin(admin.ModelAdmin):
-    inlines = [WhatsAppNumberInline, PhoneNumberInline]
-
-
-class SponsorInline(admin.TabularInline):
-    model = landing_page.sponsor.through
-    extra = 1
-
-
-class SymposiumFacultyInline(admin.TabularInline):
-    model = SymposiumFaculty
-    extra = 1
-
-
 @admin.register(Sponsor)
 class SponsorAdmin(admin.ModelAdmin):
     list_display = ('name', 'category', 'display_order', 'is_published')
-
-
-@admin.register(landing_page)
-class LandingPageAdmin(admin.ModelAdmin):
-    readonly_fields = ("show_booklet",)
-    inlines = [WelcomingSpeechesInline, SponsorInline]
 
 
 @admin.register(WhatsAppNumber)
@@ -150,16 +114,47 @@ class PhoneNumberAdmin(admin.ModelAdmin):
     list_display = ['name', 'email']
 
 
-@admin.register(seminars_page)
-class SeminarsPageAdmin(admin.ModelAdmin):
-    inlines = [SymposiumFacultyInline]
-
-
 @admin.register(SymposiumFaculty)
 class SymposiumFacultyAdmin(admin.ModelAdmin):
-    list_display = ("name", "title", "symposium_page", "display_order", "is_published")
+    list_display = ("name", "title", "display_order", "is_published")
 
 
-admin.site.register(workshops_page)
+
 admin.site.register(Cart)
 admin.site.register(CartItem)
+
+
+@admin.register(WebsiteContent)
+class WebsiteContentAdmin(admin.ModelAdmin):
+    filter_horizontal = ("welcoming", "faculties", "whatsapp_numbers", "email_contact")
+    fieldsets = (
+        ("Hero and About JUMP", {"fields": (
+            "hero_description", "about_intro", "about_heading",
+            "about_left_heading", "about_left_text", "about_right_heading", "about_right_text",
+            "about_image_1", "about_image_2", "about_image_3", "about_image_4", "about_image_5",
+        )}),
+        ("Programme", {"fields": (
+            "symposium_intro", "symposium_details", "flyer_image", "at_a_glance_text",
+            "at_a_glance_image", "workshop_intro", "workshop_details",
+        )}),
+        ("Registration and science", {"fields": (
+            "registration_description", "registration_instructions", "scientific_intro", "scientific_details",
+        )}),
+        ("Visitor information", {"fields": (
+            "venue_name", "venue_address", "venue_image", "venue_maps_url", "venue_booking_url",
+            "booklet_url", "whatsapp_numbers", "email_contact",
+        )}),
+        ("Selections", {"fields": ("welcoming", "faculties"),
+                        "description": "Select homepage speeches and the symposium directory. Only published entries appear."}),
+        ("Homepage visibility", {"fields": (
+            "show_welcoming_speeches", "show_faculty", "show_venue", "show_contacts",
+            "show_sponsors", "show_booklet",
+        )}),
+        ("Countdown", {"fields": ("countdown_mode", "countdown_title", "countdown_target")}),
+    )
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and not WebsiteContent.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

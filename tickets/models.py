@@ -9,7 +9,7 @@ from django.urls import reverse
 import qrcode as qr_lib
 from PIL import Image
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator, URLValidator
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models.signals import post_save, post_delete, pre_save
@@ -170,8 +170,8 @@ class SymposiumFaculty(models.Model):
     is_published = models.BooleanField(default=False)
 
     symposium_page = models.ForeignKey(
-        seminars_page,
-        on_delete=models.CASCADE,
+        seminars_page, null=True, blank=True, editable=False,
+        on_delete=models.SET_NULL,
         related_name="faculties",
     )
     name = models.CharField(max_length=120, blank=True)
@@ -957,3 +957,89 @@ class ConferenceSiteSettings(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("The site configuration is permanent.")
+
+
+class WebsiteContentQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if {"pk", "id"} & kwargs.keys():
+            raise ValidationError("The website content identity is fixed.")
+        return super().update(**kwargs)
+
+    def bulk_create(self, *args, **kwargs):
+        raise ValidationError("Use the single website content form.")
+
+
+class WebsiteContent(models.Model):
+    class Mode(models.TextChoices):
+        AUTOMATIC = "automatic", "Automatic"
+        CUSTOM = "custom", "Custom"
+        HIDDEN = "hidden", "Hidden"
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    hero_description = models.TextField(blank=True, default="")
+    about_intro = models.TextField(blank=True, default="")
+    about_heading = models.CharField(max_length=100, blank=True, default="")
+    about_left_heading = models.CharField(max_length=100, blank=True, default="")
+    about_left_text = models.TextField(blank=True, default="")
+    about_right_heading = models.CharField(max_length=100, blank=True, default="")
+    about_right_text = models.TextField(blank=True, default="")
+    about_image_1 = models.ImageField(upload_to="website/about/", blank=True)
+    about_image_2 = models.ImageField(upload_to="website/about/", blank=True)
+    about_image_3 = models.ImageField(upload_to="website/about/", blank=True)
+    about_image_4 = models.ImageField(upload_to="website/about/", blank=True)
+    about_image_5 = models.ImageField(upload_to="website/about/", blank=True)
+
+    symposium_intro = models.TextField(blank=True, default="")
+    symposium_details = models.TextField(blank=True, default="")
+    flyer_image = models.ImageField(upload_to="website/symposium/", blank=True)
+    at_a_glance_text = models.TextField(blank=True, default="")
+    at_a_glance_image = models.ImageField(upload_to="website/symposium/", blank=True)
+    workshop_intro = models.TextField(blank=True, default="")
+    workshop_details = models.TextField(blank=True, default="")
+    registration_description = models.TextField(blank=True, default="")
+    registration_instructions = models.TextField(blank=True, default="")
+    scientific_intro = models.TextField(blank=True, default="")
+    scientific_details = models.TextField(blank=True, default="")
+
+    venue_name = models.CharField(max_length=200, blank=True, default="")
+    venue_address = models.TextField(blank=True, default="")
+    venue_image = models.ImageField(upload_to="website/venue/", blank=True)
+    web_urls = [URLValidator(schemes=["http", "https"])]
+    venue_maps_url = models.URLField(max_length=1000, blank=True, default="", validators=web_urls)
+    venue_booking_url = models.URLField(max_length=1000, blank=True, default="", validators=web_urls)
+    booklet_url = models.URLField(max_length=1000, blank=True, default="", validators=web_urls)
+
+    welcoming = models.ManyToManyField(WelcomingSpeech, blank=True)
+    faculties = models.ManyToManyField(SymposiumFaculty, blank=True)
+    whatsapp_numbers = models.ManyToManyField(WhatsAppNumber, blank=True)
+    email_contact = models.ManyToManyField(email_contact, blank=True)
+    show_welcoming_speeches = models.BooleanField(default=True)
+    show_faculty = models.BooleanField(default=True)
+    show_venue = models.BooleanField(default=True)
+    show_contacts = models.BooleanField(default=True)
+    show_sponsors = models.BooleanField(default=True)
+    show_booklet = models.BooleanField(default=True)
+
+    countdown_mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.AUTOMATIC)
+    countdown_title = models.CharField(max_length=200, blank=True, default="")
+    countdown_target = models.DateTimeField(blank=True, null=True, help_text="Jakarta time (WIB)")
+
+    objects = WebsiteContentQuerySet.as_manager()
+
+    class Meta:
+        verbose_name_plural = "website content"
+        constraints = [models.CheckConstraint(check=models.Q(id=1), name="tickets_single_website_content")]
+
+    def __str__(self):
+        return "Website content"
+
+    def clean(self):
+        super().clean()
+        if self.countdown_mode == self.Mode.CUSTOM and not self.countdown_target:
+            raise ValidationError({"countdown_target": "Set a target for the custom countdown."})
+
+    def save(self, *args, **kwargs):
+        if self.pk != 1:
+            raise ValidationError("Only website content record 1 is allowed.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
