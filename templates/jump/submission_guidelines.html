@@ -1,0 +1,11 @@
+{% load custom_filters %}
+<p class="copy">Use the presentation pathway only for an abstract accepted under your account.</p>
+{% for rule in scicom_rules %}
+  {% if rule.rule_name|editorial_text or rule.rule_description|editorial_text or rule.pdf_file %}
+  <article class="guideline">
+    {% if rule.rule_name|editorial_text %}<h3>{{ rule.rule_name }}</h3>{% endif %}
+    {{ rule.rule_description|editorial_text|linebreaks }}
+    {% if rule.pdf_file %}<a class="textlink" href="{{ rule.pdf_file.url }}">{% if participant and rule.pdf_file.name|lower|slice:"-5:" == ".pptx" %}Download presentation template ↓{% else %}Download guidelines ↓{% endif %}</a>{% endif %}
+  </article>
+  {% endif %}
+{% endfor %}

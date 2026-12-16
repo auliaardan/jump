@@ -1,9 +1,9 @@
 {% extends 'jump/portal.html' %}
-{% load custom_filters %}
 {% block title %}Scientific competition guidelines{% endblock %}
 {% block section %}Scientific competition{% endblock %}
-{% block heading %}Guidelines{% endblock %}
+{% block width %}guidelines-page{% endblock %}
+{% block heading %}Submission guidelines{% endblock %}
 {% block panel %}
-<p>{{ website.scientific_details|editorial_text|default:"Submit a Google Drive link that the committee can open."|linebreaksbr }} New abstract submissions are closed.</p>
-{% include 'jump/scientific_guidelines.html' %}
+{% include 'jump/submission_guidelines.html' with participant=True %}
+<a href="{% url 'scicom_page' %}">Visit Scientific Competition page ↗</a>
 {% endblock %}

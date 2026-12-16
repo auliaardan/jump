@@ -99,12 +99,21 @@ class HomepageIntegrationTests(TestCase):
     def test_shared_guidelines(self):
         scicom_rules.objects.create(rule_name="Poster instructions", rule_description="Include references",
                                     pdf_file="scicom_pdfs/requirements.pdf")
+        scicom_rules.objects.create(rule_name="Presentation template", pdf_file="scicom_pdfs/template.pptx")
         ImageForPage.objects.bulk_create([ImageForPage(category=ImageForPage.SCICOM, image="images/poster.jpg")])
         url = reverse("participant_guidelines")
         self.assertContains(self.client.get(reverse("registration")), f'href="{url}"')
-        for route in (reverse("scicom_page"), url):
-            response = self.client.get(route)
-            for phrase in ("Poster instructions", "Include references", "requirements.pdf", "poster.jpg", "Deadline"):
+        public = self.client.get(reverse("scicom_page"))
+        portal = self.client.get(url)
+        for response in (public, portal):
+            self.assertTemplateUsed(response, "jump/submission_guidelines.html")
+            for phrase in ("Poster instructions", "Include references", "Presentation template",
+                           'href="/media/scicom_pdfs/requirements.pdf"', 'href="/media/scicom_pdfs/template.pptx"'):
                 self.assertContains(response, phrase)
-        self.assertContains(response, 'aria-label="Participant navigation"')
-        self.assertContains(response, f'href="{url}" aria-current="page"')
+        for phrase in ("poster.jpg", "Deadline", "scicom-join", "science-posters", "Submissions closed"):
+            self.assertContains(public, phrase)
+            self.assertNotContains(portal, phrase)
+        self.assertContains(portal, 'aria-label="Participant navigation"')
+        self.assertContains(portal, f'href="{url}" aria-current="page"')
+        self.assertContains(portal, "Download presentation template ↓")
+        self.assertContains(portal, f'href="{reverse("scicom_page")}">Visit Scientific Competition page ↗</a>')

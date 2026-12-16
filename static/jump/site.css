@@ -794,6 +794,8 @@ dialog p {
 .portal .info-card { background: white; }
 .portal .info-card p, .portal .tag { color: var(--muted); }
 .portal .tag { border-color: var(--line); }
+.portal.guidelines-page { width: 100%; }
+.guidelines-page .guideline { margin-top: 20px; padding: 24px 0; }
 @media (max-width: 800px) {
   .about-story, .science-layout { grid-template-columns: minmax(0, 1fr); }
   .about-photos { grid-auto-rows: clamp(90px, 24vw, 185px); }
