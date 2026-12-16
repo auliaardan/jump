@@ -614,13 +614,22 @@ def apply_discount(request):
 
 
 @staff_member_required
-def admin_dashboard(request):
+def admin_dashboard(request, section="overview"):
+    headings = {"overview": "Overview", "orders": "Orders & verification",
+                "capacity": "Workshop capacity", "exports": "Exports"}
+    context = {"section": section, "heading": headings[section]}
+    if section != "orders":
+        context["seminars"] = Seminar.objects.prefetch_related(
+            Prefetch("ticket_categories", queryset=TicketCategory.objects.order_by("display_order", "pk"))
+        ).order_by("date", "pk")
+    if section in ("capacity", "exports"):
+        return render(request, "tickets/admin_dashboard.html", context)
+
     orders = (
         Order.objects.select_related('user')
         .prefetch_related('orderitem_set__ticket_category__seminar', 'paymentproof_set')
         .order_by('-created_at')
     )
-    seminars = Seminar.objects.prefetch_related('ticket_categories').all().order_by('date')
 
     # Aggregate order items for each order
     for order in orders:
@@ -645,8 +654,12 @@ def admin_dashboard(request):
         order.calculated_total = sum(item['total_price'] for item in order.aggregated_items)
 
     return render(request, 'tickets/admin_dashboard.html', {
+        **context,
         'orders': orders,
-        'seminars': seminars,
+        'pending': sum(not order.is_confirmed for order in orders),
+        'confirmed': sum(order.is_confirmed for order in orders),
+        'proof_total': sum(proof.price_paid for order in orders if order.is_confirmed
+                           for proof in order.paymentproof_set.all()),
         'manual_ticket_form': ManualTicketUploadForm(),
     })
 
@@ -771,7 +784,7 @@ def manual_ticket_upload(request):
 
 @staff_member_required
 def scicom_dashboard(request):
-    scicom = SciComSubmission.objects.all()
+    scicom = SciComSubmission.objects.select_related('user').order_by('-created_at')
     scicom_settings = get_scicom_settings()
     context = {
         'scicom': scicom,

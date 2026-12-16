@@ -1,209 +1,131 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends "committee/base.html" %}
 {% load custom_filters %}
-
-{% block title %}
-    Admin Dashboard
-{% endblock title %}
-
 {% block content %}
-    <div class="view-fix py-5">
-        <div class="px-10em" id="MainDiv">
-            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom border-secondary">
-                <h1 id="medicalrecord-header" class="h2">Konfirmasi Pembayaran</h1>
-                <div class="justify-content-end">
-                    <a href="{% url 'export_orders' %}" class="btn btn-primary">Export
-                        Orders</a>
-                    <a href="{% url 'attendance_dashboard' %}" class="btn btn-dark">
-                        Attendance
-                    </a>
-                    <a href="{% url 'scicom_dashboard' %}" class="btn btn-success">SciCom</a>
-                    <a href="{% url 'accepted_submissions_dashboard' %}" class="btn btn-warning">Accepted Submission</a>
-
-                </div>
-
-            </div>
-
-            <div class="card my-4">
-                <div class="card-header">
-                    <strong>Manual Ticket Upload</strong>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted">
-                        Create confirmed tickets for a user after uploading their payment proof.
-                        Submission automatically marks the order confirmed, generates the QR ticket(s), and sends the confirmed order email.
-                    </p>
-                    <form action="{% url 'manual_ticket_upload' %}" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
-                        {% csrf_token %}
-                        <div class="col-md-4">
-                            <label class="form-label" for="{{ manual_ticket_form.user.id_for_label }}">User</label>
-                            {{ manual_ticket_form.user }}
-                            {% if manual_ticket_form.user.help_text %}
-                                <small class="form-text text-muted">{{ manual_ticket_form.user.help_text }}</small>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="{{ manual_ticket_form.ticket_category.id_for_label }}">Seminar / Workshop</label>
-                            {{ manual_ticket_form.ticket_category }}
-                        </div>
-                        <div class="col-md-1">
-                            <label class="form-label" for="{{ manual_ticket_form.quantity.id_for_label }}">Qty</label>
-                            {{ manual_ticket_form.quantity }}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ manual_ticket_form.payment_proof.id_for_label }}">Payment Proof</label>
-                            {{ manual_ticket_form.payment_proof }}
-                            {% if manual_ticket_form.payment_proof.help_text %}
-                                <small class="form-text text-muted">{{ manual_ticket_form.payment_proof.help_text }}</small>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="{{ manual_ticket_form.price_paid.id_for_label }}">Amount Paid</label>
-                            {{ manual_ticket_form.price_paid }}
-                            {% if manual_ticket_form.price_paid.help_text %}
-                                <small class="form-text text-muted">{{ manual_ticket_form.price_paid.help_text }}</small>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-2">
-                            <button type="submit" class="btn btn-success w-100">
-                                Upload & Email
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <div class="table-responsive small">
-                <table id="myTable" class="table table-striped table-sm">
-                    <thead>
-                    <tr>
-                        <th scope="col" data-orderable="true">Order ID</th>
-                        <th scope="col" data-orderable="true">User</th>
-                        <th scope="col" data-orderable="false">Phone Number</th>
-                        <th scope="col" data-orderable="true">Created At</th>
-                        <th scope="col" data-orderable="true">Orders</th>
-                        <th scope="col" data-orderable="false">Total Due</th>
-                        <th scope="col" data-orderable="false">Payment Proof</th>
-                        <th scope="col" data-orderable="true">Status</th>
-                        <th scope="col" data-orderable="true">Actions</th>
-                    </tr>
-                    </thead>
-                    <tbody id="table-body">
-                    {% for order in orders %}
-                        <tr>
-                            <td>{{ order.id }}</td>
-                            <td>{{ order.user.nama_lengkap }}</td>
-                            <td>{{ order.user.Nomor_telpon }}</td>
-                            <td>{{ order.created_at }}</td>
-                            <td>
-                                <ul>
-                                    {% for item in order.aggregated_items %}
-                                        <li>
-                                            <strong>{{ item.seminar.title }}</strong>
-                                            ({{ item.seminar.date|date:"Y-m-d" }})<br>
-                                            Category: {{ item.ticket_category.name }}<br>
-                                            Quantity: {{ item.quantity }}
-                                        </li>
-                                        <hr>
-                                    {% endfor %}
-                                </ul>
-                            </td>
-                            <td>
-                                {% if order.paymentproof_set.exists %}
-                                    {{ order.paymentproof_set.first.price_paid|idr_format }}
-                                {% else %}
-                                    {{ order.calculated_total|idr_format }}
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if order.paymentproof_set.exists %}
-                                    <a href="{{ order.paymentproof_set.first.proof.url }}">Proof</a>
-                                {% else %}
-                                    No proof available
-                                {% endif %}
-                            </td>
-                            <td>{% if order.is_confirmed %}
-                                <span style="color: green">Confirmed</span>
-                            {% else %}
-                                <span style="color: red">Pending</span>
-                            {% endif %}</td>
-                            <td>
-                                {% if not order.is_confirmed %}
-                                    <form action="{% url 'confirm_order' order.id %}" method="post">
-                                        {% csrf_token %}
-                                        <button type="submit" class="">Confirm</button>
-                                    </form>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-
-        <div class="mt-5 px-10em" id="MainDiv">
-            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom border-secondary">
-                <h1 id="medicalrecord-header" class="h2">Status Seminar</h1>
-            </div>
-
-            <div class="table-responsive small">
-                <table id="myTable2" class="table table-striped table-sm">
-                    <thead>
-                    <tr>
-                        <th scope="col">Title</th>
-                        <th scope="col">Date</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Total Seats</th>
-                        <th scope="col">Remaining Seats</th>
-                        <th scope="col">Ticket Categories</th>
-                        <!-- Add a column for the "Export" button: -->
-                        <th scope="col">Export</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for seminar in seminars %}
-                        <tr>
-                            <td>{{ seminar.title }}</td>
-                            <td>{{ seminar.date|date:"d-m-Y H:i" }}</td>
-                            <td>{{ seminar.get_category_display }}</td>
-                            <td>{{ seminar.total_available_seats }}</td>
-                            <td>{{ seminar.total_remaining_seats }}</td>
-                            <td>
-                                <ul>
-                                    {% for category in seminar.ticket_categories.all %}
-                                        <li>
-                                            <strong>{{ category.name }}</strong><br>
-                                            Booked Seats: {{ category.booked_seats }}<br>
-                                            Remaining Seats: {{ category.remaining_seats }}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </td>
-                            <!-- "Export only for this Seminar" button -->
-                            <td>
-                                <form method="get" action="{% url 'export_orders_for_seminar' seminar.id %}">
-                                    <button type="submit" class="btn btn-sm btn-primary">
-                                        Export This Seminar
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+{% if section == 'overview' or section == 'orders' %}
+<div class="metrics">
+  <div class="metric"><small>Orders</small><strong>{{ orders|length }}</strong></div>
+  <div class="metric"><small>Pending confirmation</small><strong>{{ pending }}</strong></div>
+  <div class="metric"><small>Confirmed orders</small><strong>{{ confirmed }}</strong></div>
+  <div class="metric"><small>Confirmed proof amounts</small><strong>{{ proof_total|idr_format }}</strong></div>
+</div>
+<section class="panel" data-table>
+  <div class="panelhead">
+    <h2>Orders &amp; document review</h2>
+    <div class="editactions">
+      <a class="button" href="{% url 'export_orders' %}">Export orders</a>
+      <button data-open="manual">Manual ticket issuance</button>
     </div>
-
-    <script>
-        $(document).ready(function () {
-            $('#myTable').DataTable();
-        });
-
-        $(document).ready(function () {
-            $('#myTable2').DataTable();
-        });
-    </script>
-{% endblock content %}
+  </div>
+  <div class="controls">
+    <input type="search" placeholder="Search order, participant, event" aria-label="Search orders">
+    <select data-key="state" aria-label="Confirmation status">
+      <option value="">All statuses</option><option>Pending</option><option>Confirmed</option>
+    </select>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Order</th><th>Participant / event</th><th>Ticket total</th><th>Payment proof</th><th>Created</th><th>Registration</th><th></th></tr></thead>
+    <tbody>
+    {% for order in orders %}
+      <tr data-state="{{ order.is_confirmed|yesno:'Confirmed,Pending' }}">
+        <td><strong>#{{ order.pk }}</strong></td>
+        <td>{{ order.user.nama_lengkap|default:order.user.username }}
+          {% for item in order.aggregated_items %}
+            <div class="event">{{ item.seminar.title }} · {{ item.ticket_category.name }} × {{ item.quantity }}</div>
+          {% endfor %}
+        </td>
+        <td>{{ order.calculated_total|idr_format }}</td>
+        <td>{% for proof in order.paymentproof_set.all %}
+          <div>{% if proof.proof %}<a href="{{ proof.proof.url }}" target="_blank" rel="noopener">Proof</a>{% endif %} {{ proof.price_paid|idr_format }}</div>
+        {% empty %}No proof{% endfor %}</td>
+        <td data-sort="{{ order.created_at|date:'U' }}">{{ order.created_at|date:"d M Y H:i" }}</td>
+        <td><span class="tag {{ order.is_confirmed|yesno:'paid,review' }}">{{ order.is_confirmed|yesno:"Confirmed,Pending" }}</span></td>
+        <td>
+          <button data-open="order-{{ order.pk }}">View</button>
+          <dialog id="order-{{ order.pk }}" aria-labelledby="review-{{ order.pk }}">
+            <div class="eyebrow">Order review</div>
+            <h2 id="review-{{ order.pk }}">#{{ order.pk }} · {{ order.user.nama_lengkap }}</h2>
+            <p>{{ order.user.username }} · {{ order.user.email }} · {{ order.user.Nomor_telpon }}</p>
+            {% if order.transaction_id %}<div class="line">Reference<strong>{{ order.transaction_id }}</strong></div>{% endif %}
+            {% for item in order.aggregated_items %}
+              <div class="line"><span>{{ item.seminar.title }} · {{ item.seminar.date|date:"j M Y" }}<br>{{ item.ticket_category.name }} × {{ item.quantity }}</span><strong>{{ item.total_price|idr_format }}</strong></div>
+            {% endfor %}
+            <div class="line">Ticket total<strong>{{ order.calculated_total|idr_format }}</strong></div>
+            {% for proof in order.paymentproof_set.all %}
+              <div class="line">{% if proof.proof %}<a href="{{ proof.proof.url }}" target="_blank" rel="noopener">View payment proof ↗</a>{% else %}Amount recorded{% endif %}<strong>{{ proof.price_paid|idr_format }}</strong></div>
+            {% empty %}<p class="notice">No payment proof attached.</p>{% endfor %}
+            <div class="line">Registration<strong>{{ order.is_confirmed|yesno:"Confirmed,Pending" }} {{ order.confirmation_date|date:"d M Y H:i" }}</strong></div>
+            <div class="actions">
+              {% if not order.is_confirmed %}
+                <form method="post" action="{% url 'confirm_order' order.pk %}">{% csrf_token %}<button class="primary">Confirm order &amp; send tickets</button></form>
+              {% endif %}
+              <button data-close>Close</button>
+            </div>
+          </dialog>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'committee/pager.html' with records=orders noun='orders' %}
+</section>
+<dialog id="manual" aria-labelledby="manual-title">
+  <div class="eyebrow">Orders &amp; verification</div><h2 id="manual-title">Manual ticket issuance</h2>
+  <form method="post" action="{% url 'manual_ticket_upload' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include 'committee/fields.html' with form=manual_ticket_form %}
+    <div class="actions"><button class="primary">Issue confirmed tickets</button><button type="button" data-close>Close</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% if section == 'overview' or section == 'capacity' %}
+<section class="panel" data-table>
+  <div class="panelhead"><h2>Capacity by ticket category</h2><span class="muted">Utilisation by booked seats</span></div>
+  <div class="controls">
+    <input type="search" placeholder="Search event or category" aria-label="Search capacity">
+    {% include 'committee/type_filter.html' %}
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Event / category</th><th>Capacity</th><th>Booked</th><th>Reserved</th><th>Remaining</th><th>Utilisation</th></tr></thead>
+    <tbody>
+    {% for event in seminars %}
+      {% for category in event.ticket_categories.all %}
+        <tr data-type="{{ event.category }}">
+          <td><strong>{{ event.title }}</strong><div class="muted">{{ category.name }}</div></td>
+          <td>{{ category.available_seats }}</td><td>{{ category.booked_seats }}</td>
+          <td>{{ category.reserved_seats }}</td><td>{{ category.remaining_seats }}</td>
+          <td>{% widthratio category.booked_seats category.available_seats 100 as percent %}{{ percent }}%
+            <div class="progress"><i style="width: {{ percent }}%"></i></div>
+          </td>
+        </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'committee/pager.html' with records=seminars noun='ticket categories' %}
+</section>
+{% endif %}
+{% if section == 'exports' %}
+<section class="panel">
+  <div class="panelhead"><h2>Excel reports</h2><span class="tag">XLSX</span></div>
+  <div class="editactions"><a class="button" href="{% url 'export_orders' %}">All orders</a>
+    <a class="button" href="{% url 'export_scicom_excel' %}">Scientific submissions</a></div>
+</section>
+{% endif %}
+{% if section != 'orders' %}
+<section class="panel" data-table>
+  <div class="panelhead"><h2>Event totals &amp; exports</h2></div>
+  <div class="controls"><input type="search" aria-label="Search events" placeholder="Search events">{% include 'committee/type_filter.html' %}</div>
+  <div class="scroll"><table>
+    <thead><tr><th>Event</th><th>Date (WIB)</th><th>Capacity</th><th>Remaining</th><th data-fixed>Excel exports</th></tr></thead>
+    <tbody>{% for event in seminars %}
+      <tr data-type="{{ event.category }}"><td>{{ event.title }}<div class="muted">{{ event.get_category_display }}</div></td>
+        <td data-sort="{{ event.date|date:'U' }}">{{ event.date|date:"d M Y H:i" }}</td>
+        <td>{{ event.total_available_seats }}</td><td>{{ event.total_remaining_seats }}</td>
+        <td><a href="{% url 'export_orders_for_seminar' event.pk %}">Participants</a> · <a href="{% url 'attendance_export_xlsx' event.pk %}">Attendance</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include 'committee/pager.html' with records=seminars noun='events' %}
+</section>
+{% endif %}
+{% endblock %}

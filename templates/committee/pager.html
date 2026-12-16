@@ -1,0 +1,6 @@
+<p class="empty" role="status" {% if records %}hidden{% endif %}>No matching {{ noun }}.</p>
+<div class="pager" hidden>
+  <small aria-live="polite"></small>
+  <select aria-label="Rows per page"><option>10</option><option>25</option><option>50</option><option>100</option></select>
+  <button>Previous</button><button>Next</button>
+</div>

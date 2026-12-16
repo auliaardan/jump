@@ -1,0 +1,40 @@
+{% load static committee %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ heading }}{% endblock %} | JUMP 2027 Committee</title>
+  <link rel="stylesheet" href="{% static 'committee/dashboard.css' %}">
+  <script defer src="{% static 'committee/dashboard.js' %}"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">JUMP<span>2027</span></div><div class="muted">Committee workspace</div>
+    <nav aria-label="Committee">
+      {% committee_links request as links %}
+      {% for label, url, active in links %}
+        <a href="{{ url }}"{% if active %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidefoot">{{ user.username }} · Asia/Jakarta</div>
+  </aside>
+  <main>
+    <header>
+      <div>
+        <div class="eyebrow">JUMP / Operations</div>
+        <h1>{% block heading %}{{ heading }}{% endblock %}</h1>
+        <p class="muted">{% block subtitle %}Registration and scientific event operations{% endblock %}</p>
+      </div>
+      <div class="editactions">
+        <a class="button" href="{% url 'seminar_list' %}">Website ↗</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
+      </div>
+    </header>
+    {% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>
