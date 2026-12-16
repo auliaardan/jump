@@ -1,0 +1,30 @@
+{% load email_content %}{% email_site as site %}<!doctype html>
+<html lang="{% block lang %}en{% endblock %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>JUMP 2027 · {% block title %}{% endblock %}</title>
+</head>
+<body style="margin:0;background:#e6eceb;padding:20px 12px">
+  <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#fff;color:#182b30;font-family:Arial,sans-serif;border:1px solid #dce4e3">
+    <tr><td bgcolor="#10272c" style="color:#fff;padding:28px 32px;border-bottom:5px solid #f9953d">
+      <div style="font-size:30px;font-weight:bold;letter-spacing:-1px">JUMP <span style="color:#ffad50">2027</span></div>
+      <div style="font-size:12px;margin-top:6px;color:#c1d6d6">JAKARTA UROLOGY MEDICAL UPDATE</div>
+    </td></tr>
+    <tr><td style="padding:32px;line-height:1.65;font-size:15px">
+      <p style="font-size:11px;color:#9b4b1b;font-weight:bold;letter-spacing:2px;margin:0">{% block label %}{% endblock %}</p>
+      <h1 style="font-size:27px;line-height:1.2;margin:12px 0 24px">{% block heading %}{% endblock %}</h1>
+      {% block introduction %}{% endblock %}
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+        <td bgcolor="#edf2f0" style="padding:18px;border-left:4px solid #f9953d;overflow-wrap:anywhere">{% block details %}{% endblock %}</td>
+      </tr></table>
+      {% block guidance %}{% endblock %}
+      <p style="margin-top:28px">{% block signature %}Best regards,<br><strong>Organizing Committee<br>JUMP 2027 Scientific Competition</strong>{% endblock %}</p>
+    </td></tr>
+    <tr><td bgcolor="#edf2f0" style="padding:20px 32px;font-size:12px;color:#4d6366">
+      {% block reason %}You are receiving this message because you submitted an entry to the JUMP Scientific Competition.{% endblock %}<br>
+      <a href="{{ site }}{% url 'seminar_list' %}" style="color:#29575b">Jakarta Urology Medical Update</a>
+    </td></tr>
+  </table>
+</body>
+</html>

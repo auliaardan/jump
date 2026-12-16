@@ -1,19 +1,13 @@
-<!-- payment_received.html -->
-{% load custom_filters %}
-<!DOCTYPE html>
-
-<html>
-<head>
-    <title>Submission Confirmation</title>
-</head>
-<body>
-<img src="https://jakartaurologymedicalupdate.com/Letterhead.png" alt="Gambar Header" style="width: 100%; max-width: 600px;">
-<h1 style="border-bottom: 1.5em">Dear {{ name }},</h1>
-<p>Thank you for your submission to our Scientific Competition.</p>
-<p>Submission type: {{ type }}</p>
-<p>We have successfully received your submission.</p>
-<p style="border-bottom: 1.5em">We will review it and contact you with further information.</p>
-<p>Best regards,</p>
-<p>The SciCom Committee</p>
-</body>
-</html>
+{% extends 'tickets/emails/base.html' %}
+{% block title %}Submission confirmation{% endblock %}
+{% block label %}SUBMISSION CONFIRMATION{% endblock %}
+{% block heading %}Your submission has been received{% endblock %}
+{% block introduction %}
+<p>Dear {{ name }},</p>
+<p>Thank you for your submission to the JUMP 2027 Scientific Competition. We have received your entry.</p>
+{% endblock %}
+{% block details %}
+<strong>{% firstof submission.abstract_title submission.video_title submission.flyer_title %}</strong><br>
+Submission type: {{ type }}<br>Reference: #{{ submission.pk }}
+{% endblock %}
+{% block guidance %}<p>The scientific committee will review your entry and contact you about the outcome.</p>{% endblock %}

@@ -1,120 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Announcement of Abstract Selection – JUMP 2026 Scientific Competition</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      color: #333;
-      line-height: 1.5;
-      margin: 0;
-      padding: 0;
-    }
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-    .header-img {
-      width: 100%;
-      max-width: 600px;
-      display: block;
-      margin-bottom: 20px;
-    }
-    h1 {
-      font-size: 24px;
-      margin-bottom: 10px;
-      border-bottom: 2px solid #ccc;
-      padding-bottom: 5px;
-    }
-    p {
-      margin-bottom: 15px;
-    }
-    .list {
-      margin-left: 20px;
-      margin-bottom: 15px;
-    }
-    .footer {
-      margin-top: 30px;
-      font-size: 12px;
-      color: #777;
-      border-top: 1px solid #eee;
-      padding-top: 10px;
-    }
-    a {
-      color: #1a73e8;
-      text-decoration: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <!-- Header image -->
-    <img
-      src="https://jakartaurologymedicalupdate.com/Letterhead.png"
-      alt="Jump2026 Header"
-      class="header-img"
-    />
-
-    <!-- Greeting -->
-    <h1>Dear {{ name }},</h1>
-
-    <!-- Main message -->
-    <p><strong>Congratulations!</strong></p>
-
-    <p>
-      Your abstract titled
-      <strong>“{{ abstract_title }}”</strong>
-      has been selected for the Moderated Presentation Session at the
-      <em>JUMP 2026 Scientific Competition</em>, which will take place on:
-    </p>
-
-    <p>
-      <strong>Date:</strong> June 27th, 2026<br>
-      <strong>Location:</strong> The Ritz-Carlton Jakarta, Mega Kuningan
-    </p>
-
-    <p>To proceed as a Presenter, please complete the following requirements:</p>
-    <ol class="list">
-      <li>Prepare a PowerPoint presentation (PPT) and an E-Poster in accordance with the official submission guidelines.</li>
-      <li>Register as a participant for the JUMP 2026 Symposium.</li>
-    </ol>
-
-    <p>
-      The submission guidelines can be accessed via the following link:<br>
-      <a href="https://jakartaurologymedicalupdate.com" target="_blank">jakartaurologymedicalupdate.com</a>
-    </p>
-
-    <p><strong>Important Notes:</strong></p>
-    <ul class="list">
-      <li>The submission deadline for both the PPT and E-Poster is June 22nd, 2026.</li>
-      <li>All submissions must be made through our website using the same account you used for Abstract submission.</li>
-    </ul>
-
-    <p>
-      Should you need any assistance or have questions, please feel free to contact us through<br>
-      <a href="mailto:urology.jump@gmail.com">urology.jump@gmail.com</a>
-    </p>
-
-    <p>
-      We look forward to your participation and presentation at JUMP 2026.
-    </p>
-
-    <!-- Closing and signature -->
-    <p>Best regards,</p>
-    <p>
-      <strong>Organizing Committee<br>
-      JUMP 2026 Scientific Competition</strong>
-    </p>
-
-    <!-- Footer note -->
-    <div class="footer">
-      <p>
-        You are receiving this email because you submitted an abstract to JUMP 2026.
-        If you believe this was sent in error, please disregard this message.
-      </p>
-    </div>
-  </div>
-</body>
-</html>
+{% extends 'tickets/emails/base.html' %}
+{% load email_content tz %}
+{% block title %}Abstract acceptance{% endblock %}
+{% block label %}ABSTRACT ACCEPTANCE{% endblock %}
+{% block heading %}Congratulations on your abstract selection{% endblock %}
+{% block introduction %}
+<p>Dear {{ name }},</p>
+<p>Your abstract has been selected for the Moderated Presentation Session at the JUMP 2027 Scientific Competition.</p>
+{% endblock %}
+{% block details %}
+<strong>{{ abstract_title }}</strong>
+{% presentation_deadline as deadline %}
+{% if deadline %}<br>Materials deadline: {{ deadline|timezone:"Asia/Jakarta"|date:"j F Y, H:i" }} WIB{% endif %}
+{% endblock %}
+{% block guidance %}
+<p>Please register for the symposium and prepare your PowerPoint presentation and e-poster according to the official guidelines.</p>
+<p>Use the same account you used for your abstract to submit Google Drive links. Please give the committee access to your materials.</p>
+<p><a href="{{ site }}{% url 'submit_accepted_abstract' %}" style="display:inline-block;background:#10272c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:5px;font-weight:bold">Submit presentation materials</a></p>
+{% endblock %}

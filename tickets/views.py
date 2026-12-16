@@ -563,7 +563,6 @@ class CheckoutView(LoginRequiredMixin, View):
         email_subject = 'Your Order Confirmation'
         email_body = render_to_string('tickets/emails/payment_received.html', {
             'user': request.user,
-            'cart': cart,
             'order': order,
             'total': int(total),
         })
@@ -686,6 +685,7 @@ def _send_order_confirmed_email(request, order):
     ).all():
         tickets.append({
             "id": str(ticket.id),
+            "category": ticket.order_item.ticket_category,
             "url": request.build_absolute_uri(
                 reverse("ticket_booked_detail", kwargs={"ticket_id": ticket.id})
             ),

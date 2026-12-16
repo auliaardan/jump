@@ -108,7 +108,8 @@ def send_submission_confirmation_email(sender, instance, created, **kwargs):
         return
 
     context = {
-        'name': instance.user.nama_lengkap,
+        'submission': instance,
+        'name': instance.user.nama_lengkap or instance.user.username,
         'type': instance.get_submission_type_display(),
     }
     email_body = render_to_string('tickets/emails/submission_confirmed.html', context)

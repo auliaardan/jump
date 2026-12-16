@@ -1,29 +1,15 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Konfirmasi Pesanan untuk {{ user.username }}</title>
-</head>
-<body>
-  <img src="https://jakartaurologymedicalupdate.com/Letterhead.png" alt="Gambar Header" style="width: 100%; max-width: 600px;">
-
-  <h1>Pesanan Anda Telah Dikonfirmasi, {{ user.first_name }} {{ user.last_name }}!</h1>
-  <p>Pesanan Anda telah dikonfirmasi. Terima kasih atas pembelian Anda!</p>
-  <p>Jika Anda memiliki pertanyaan atau membutuhkan bantuan lebih lanjut, silakan hubungi tim dukungan kami.</p>
-  <p>Salam hangat,</p>
-  <p>Tim Jakarta Urology Medical Update</p>
-
-  <h3>Tiket Anda</h3>
-  <ul>
-    {% for t in tickets %}
-      <li>
-        Tiket #{{ t.id }}<br>
-        Link tiket: <a href="{{ t.url }}">{{ t.url }}</a>
-      </li>
-    {% empty %}
-      <li>Tiket belum tersedia.</li>
-    {% endfor %}
-  </ul>
-
-  <p>Silakan tunjukkan QR dari link tiket saat registrasi/check-in.</p>
-</body>
-</html>
+{% extends 'tickets/emails/base.html' %}
+{% block lang %}id{% endblock %}
+{% block title %}Konfirmasi pesanan{% endblock %}
+{% block label %}KONFIRMASI PESANAN{% endblock %}
+{% block heading %}Pesanan Anda telah dikonfirmasi{% endblock %}
+{% block introduction %}<p>Yth. {{ user.nama_lengkap|default:user.username }},</p><p>Terima kasih atas pembelian Anda. Buka tautan tiket untuk menampilkan kode QR saat check-in.</p>{% endblock %}
+{% block details %}
+<strong>Pesanan #{{ order.pk }}</strong>
+{% for t in tickets %}
+<p>{{ t.category.seminar.title }} · {{ t.category.name }}<br>
+<a style="color:#29575b;word-break:break-all" href="{{ t.url }}">Tiket #{{ t.id }}</a></p>
+{% empty %}<p>Tiket belum tersedia.</p>{% endfor %}
+{% endblock %}
+{% block signature %}Salam hangat,<br><strong>Panitia JUMP 2027</strong>{% endblock %}
+{% block reason %}Email ini dikirim untuk pesanan Anda di JUMP 2027.{% endblock %}

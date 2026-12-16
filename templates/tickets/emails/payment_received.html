@@ -1,24 +1,14 @@
-<!-- payment_received.html -->
+{% extends 'tickets/emails/base.html' %}
 {% load custom_filters %}
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Konfirmasi Pesanan untuk {{ user.username }}</title>
-</head>
-<body>
-    <img src="https://jakartaurologymedicalupdate.com/Letterhead.png" alt="Gambar Header" style="width: 100%; max-width: 600px;">
-    <h1>Terima kasih atas pesanan Anda, {{ user.nama_lengkap }}!</h1>
-    <p>Pesanan Anda telah diterima dan sedang diproses. Berikut adalah detailnya:</p>
-    <p><strong>ID Pesanan:</strong> {{ order.id }}</p>
-    <p><strong>Total:</strong> {{ total|idr_format }}</p>
-    <h3>Ringkasan Pesanan</h3>
-    <ul>
-        {% for item in cart.cartitem_set.all %}
-        <li>{{ item.ticket_category.seminar.title }} - {{ item.ticket_category.name }} - Jumlah: {{ item.quantity }}</li>
-        {% endfor %}
-    </ul>
-    <p>Jika Anda memiliki pertanyaan atau membutuhkan bantuan lebih lanjut, silakan hubungi tim dukungan kami.</p>
-    <p>Salam hangat,</p>
-    <p>Panitia Jakarta Urology Medical Update</p>
-</body>
-</html>
+{% block lang %}id{% endblock %}
+{% block title %}Bukti pembayaran diterima{% endblock %}
+{% block label %}VERIFIKASI PEMBAYARAN{% endblock %}
+{% block heading %}Bukti pembayaran Anda telah diterima{% endblock %}
+{% block introduction %}<p>Yth. {{ user.nama_lengkap|default:user.username }},</p><p>Terima kasih atas pesanan Anda. Panitia akan memeriksa bukti pembayaran yang Anda kirimkan.</p>{% endblock %}
+{% block details %}
+<strong>Pesanan #{{ order.pk }}</strong><br>Total: {{ total|idr_format }}
+{% for item in order.orderitem_set.all %}<p>{{ item.ticket_category.seminar.title }}<br>{{ item.ticket_category.name }} × {{ item.quantity }}</p>{% endfor %}
+{% endblock %}
+{% block guidance %}<p><a style="color:#29575b" href="{{ site }}{% url 'order_history' %}">Lihat riwayat pembelian</a></p>{% endblock %}
+{% block signature %}Salam hangat,<br><strong>Panitia JUMP 2027</strong>{% endblock %}
+{% block reason %}Email ini dikirim untuk pesanan Anda di JUMP 2027.{% endblock %}
