@@ -16,6 +16,7 @@ from django.db.models.signals import post_save, post_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+from .storage import OrderDocumentStorage
 from jump_project import settings
 from jump_project.settings import AUTH_USER_MODEL as User
 
@@ -558,10 +559,34 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     is_confirmed = models.BooleanField(default=False)
     confirmation_date = models.DateTimeField(null=True, blank=True)
+    # Null identifies registrations created before invoice-first checkout, including manual issuance.
+    invoice_total = models.DecimalField(max_digits=12, decimal_places=0, null=True, editable=False)
+    discount_code = models.ForeignKey(DiscountCode, null=True, on_delete=models.SET_NULL, editable=False)
+    cancelled_at = models.DateTimeField(null=True, editable=False)
     transaction_id = models.CharField(max_length=100, null=True, blank=True)
 
     def __str__(self):
         return f"Order #{self.id} by {self.user.username}"
+
+    @property
+    def can_upload_document(self):
+        return (self.invoice_total is not None and not self.is_confirmed and not self.cancelled_at
+                and not self.paymentproof_set.all())
+
+    @property
+    def registration_status(self):
+        if self.cancelled_at:
+            return "Cancelled"
+        if self.is_confirmed:
+            return "Confirmed"
+        if self.can_upload_document:
+            return "Awaiting document"
+        return "Awaiting verification"
+
+    @property
+    def can_cancel(self):
+        return (self.invoice_total is not None and not self.is_confirmed and not self.cancelled_at
+                and not any(doc.document_type == PaymentProof.PAYMENT for doc in self.paymentproof_set.all()))
 
     @property
     def seminars(self):
@@ -582,15 +607,26 @@ class OrderItem(models.Model):
 
 
 class PaymentProof(models.Model):
+    PAYMENT = "payment"
+    GUARANTEE = "guarantee"
+    document_type = models.CharField(
+        max_length=10, choices=[(PAYMENT, "Payment proof"), (GUARANTEE, "Guarantee letter")], default=PAYMENT,
+    )
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     proof = models.FileField(
-        upload_to='payment_proofs/',
+        upload_to='payment_proofs/', storage=OrderDocumentStorage(),
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'])
         ],
     )
     uploaded_at = models.DateTimeField(auto_now_add=True)
     price_paid = models.DecimalField(max_digits=12, decimal_places=0, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            check=~models.Q(document_type="guarantee") | models.Q(price_paid=0),
+            name="guarantee_has_zero_payment",
+        )]
 
     def __str__(self):
         return f"Proof for {self.order.id}"

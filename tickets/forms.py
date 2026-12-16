@@ -260,12 +260,12 @@ class ManualTicketUploadForm(forms.Form):
 class PaymentProofForm(forms.ModelForm):
     class Meta:
         model = PaymentProof
-        fields = ['proof']
+        fields = ['document_type', 'proof']
         widgets = {
             'proof': forms.ClearableFileInput(attrs={'accept': 'image/*,application/pdf,.pdf'}),
         }
         labels = {
-            'proof': 'Payment proof (image or PDF)',
+            'proof': 'Document (image or PDF)',
         }
 
 

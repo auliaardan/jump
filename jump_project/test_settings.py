@@ -23,5 +23,7 @@ DATABASES["default"]["NAME"] = ":memory:"
 
 _test_media = TemporaryDirectory(prefix="jump-test-media-")
 MEDIA_ROOT = _test_media.name
+_test_documents = TemporaryDirectory(prefix="jump-test-documents-")
+ORDER_DOCUMENT_ROOT = _test_documents.name
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"

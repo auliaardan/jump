@@ -304,3 +304,28 @@ class EditionMigrationTests(TestCase):
                                   (page.whatsapp_numbers, [phone]), (page.email_contact, [email])]:
             self.assertCountEqual(relation.using(self.alias).values_list("pk", flat=True),
                                   [record.pk for record in records])
+
+    def test_invoice_migration_protects_legacy_proof_and_preserves_booking(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from django.test import override_settings
+
+        old = self.migrate("0009_import_website_content")
+        snapshot = self.seed(old)
+        before = snapshot(old)
+        with TemporaryDirectory() as temp:
+            media, private = Path(temp) / "media", Path(temp) / "private"
+            name = "proofs/sample.pdf"
+            source = media / name
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"old receipt")
+            with override_settings(MEDIA_ROOT=media, ORDER_DOCUMENT_ROOT=private):
+                new = self.migrate("0010_order_invoices")
+                after = snapshot(new)
+                self.assertFalse(source.exists())
+                self.assertEqual((private / name).read_bytes(), b"old receipt")
+        self.assertIsNone(after["tickets.Order"][0].pop("invoice_total"))
+        self.assertIsNone(after["tickets.Order"][0].pop("cancelled_at"))
+        self.assertIsNone(after["tickets.Order"][0].pop("discount_code_id"))
+        self.assertEqual(after["tickets.PaymentProof"][0].pop("document_type"), "payment")
+        self.assertEqual(before, after)

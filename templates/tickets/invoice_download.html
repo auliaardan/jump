@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUMP · Invoice #{{ order.pk }}</title>
+<style>
+body {font: 1rem/1.5 system-ui, sans-serif; color: #193638; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; overflow-wrap: anywhere}
+.line {display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; border-top: 1px solid #ccd6d6; padding: .7rem 0; break-inside: avoid}
+.line p {margin: 0}
+</style></head>
+<body><h1>Invoice #{{ order.pk }}</h1>{% include 'tickets/partials/invoice_details.html' %}</body></html>

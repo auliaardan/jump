@@ -729,3 +729,10 @@ dialog p {
   .portal .search .btn { padding-inline: 16px; }
   .portal .option span { white-space: normal; }
 }
+
+@media print {
+  .invoice-page .nav, .invoice-page .footer, .invoice-page .participant-nav,
+  .invoice-page .screen-only, .invoice-page .alerts, .invoice-page .eyebrow, .invoice-page .skip { display: none; }
+  .invoice-page .participant-layout, .invoice-page .portal { display: block; width: auto; margin: 0; padding: 0; }
+  .invoice-page .line { break-inside: avoid; }
+}

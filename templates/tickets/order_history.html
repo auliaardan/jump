@@ -6,11 +6,14 @@
 <div class="actions"><a href="{% url 'registration' %}">Browse events</a><a href="{% url 'my_tickets' %}">My tickets <span class="ne" aria-hidden="true">→</span></a></div>
 {% for order in orders %}
 <article class="sheet">
-  <div class="actions"><b>Order #{{ order.pk }} · {{ order.created_at|date:"j M Y" }}</b><span class="status{% if not order.is_confirmed %} pending{% endif %}">{% if order.is_confirmed %}Confirmed{% else %}Awaiting verification{% endif %}</span></div>
+  <div class="actions"><b>Order #{{ order.pk }} · {{ order.created_at|date:"j M Y" }}</b><span class="status{% if not order.is_confirmed %} pending{% endif %}">{{ order.registration_status }}</span></div>
   {% for item in order.aggregated_items %}
     <div class="line"><div><b>{{ item.seminar.title }}</b><p>{{ item.seminar.date|date:"j M Y" }} · {{ item.ticket_category.name }}</p></div><strong>× {{ item.quantity }}</strong></div>
   {% endfor %}
-  {% for proof in order.paymentproof_set.all %}<div class="line">Payment submitted <b>{{ proof.price_paid|idr_format }}</b></div>{% endfor %}
+  {% for proof in order.paymentproof_set.all %}
+    <div class="line">{{ proof.get_document_type_display }}{% if proof.document_type == 'payment' %}<b>{{ proof.price_paid|idr_format }}</b>{% elif order.is_confirmed %}<b>Approved</b>{% endif %}</div>
+  {% endfor %}
+  <a class="btn btn-outline" href="{% url 'invoice' order.pk %}">View invoice #{{ order.pk }}</a>
 </article>
 {% empty %}<p class="sheet">You have no orders yet.</p>{% endfor %}
 {% endblock %}

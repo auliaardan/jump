@@ -185,6 +185,12 @@ if env.bool("DEBUG"):
 else:
     MEDIA_ROOT = '/home/jumpcom/public_html/media'
 
+# Financial documents must live outside every publicly served directory.
+ORDER_DOCUMENT_ROOT = os.environ.get(
+    "ORDER_DOCUMENT_ROOT",
+    BASE_DIR / "private_documents" if env.bool("DEBUG") else "/home/jumpcom/private_documents",
+)
+
 AUTH_USER_MODEL = "accounts.CustomUser"
 
 CSRF_TRUSTED_ORIGINS = ["https://urology-jump.com", "https://www.urology-jump.com"]

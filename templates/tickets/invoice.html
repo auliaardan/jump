@@ -1,0 +1,34 @@
+{% extends 'jump/portal.html' %}
+{% block title %}Invoice #{{ order.pk }}{% endblock %}
+{% block theme %}participant invoice-page{% endblock %}
+{% block section %}My Purchase{% endblock %}
+{% block heading %}Invoice #{{ order.pk }}{% endblock %}
+{% block panel %}
+<article class="sheet">{% include 'tickets/partials/invoice_details.html' %}</article>
+<div class="actions screen-only">
+  <a href="{% url 'order_history' %}">← My Purchase</a>
+  <a class="btn btn-outline" href="{% url 'invoice' order.pk %}?download=1">Download invoice (HTML)</a>
+  <button class="btn btn-primary" type="button" onclick="window.print()">Print / save PDF</button>
+</div>
+{% for document in documents %}
+  {% if document.proof %}<p class="screen-only"><a href="{{ document.proof.url }}">Download {{ document.get_document_type_display|lower }}</a></p>{% endif %}
+{% endfor %}
+{% if order.user_id == user.pk %}
+  {% if order.can_upload_document %}
+    <section class="sheet screen-only">
+      <h3>Submit a document</h3>
+      <p>Your QR tickets will be issued after committee verification.</p>
+      <form method="post" enctype="multipart/form-data" action="{% url 'upload_order_document' order.pk %}">
+        {% csrf_token %}{% include 'jump/fields.html' %}
+        <button class="btn btn-primary">Submit for review</button>
+      </form>
+    </section>
+  {% endif %}
+  {% if order.can_cancel %}
+    <details class="sheet screen-only"><summary>Cancel unpaid invoice</summary>
+      <p>Cancelling releases the seats on this invoice.</p>
+      <form method="post" action="{% url 'cancel_invoice' order.pk %}">{% csrf_token %}<button class="btn btn-outline">Cancel invoice and release seats</button></form>
+    </details>
+  {% endif %}
+{% endif %}
+{% endblock %}

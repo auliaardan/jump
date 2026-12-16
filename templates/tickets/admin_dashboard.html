@@ -19,14 +19,14 @@
   <div class="controls">
     <input type="search" placeholder="Search order, participant, event" aria-label="Search orders">
     <select data-key="state" aria-label="Confirmation status">
-      <option value="">All statuses</option><option>Pending</option><option>Confirmed</option>
+      <option value="">All statuses</option><option>Awaiting document</option><option>Awaiting verification</option><option>Confirmed</option><option>Cancelled</option>
     </select>
   </div>
   <div class="scroll"><table>
-    <thead><tr><th>Order</th><th>Participant / event</th><th>Ticket total</th><th>Payment proof</th><th>Created</th><th>Registration</th><th></th></tr></thead>
+    <thead><tr><th>Order</th><th>Participant / event</th><th>Ticket total</th><th>Document</th><th>Created</th><th>Registration</th><th></th></tr></thead>
     <tbody>
     {% for order in orders %}
-      <tr data-state="{{ order.is_confirmed|yesno:'Confirmed,Pending' }}">
+      <tr data-state="{{ order.registration_status }}">
         <td><strong>#{{ order.pk }}</strong></td>
         <td>{{ order.user.nama_lengkap|default:order.user.username }}
           {% for item in order.aggregated_items %}
@@ -35,10 +35,10 @@
         </td>
         <td>{{ order.calculated_total|idr_format }}</td>
         <td>{% for proof in order.paymentproof_set.all %}
-          <div>{% if proof.proof %}<a href="{{ proof.proof.url }}" target="_blank" rel="noopener">Proof</a>{% endif %} {{ proof.price_paid|idr_format }}</div>
-        {% empty %}No proof{% endfor %}</td>
+          <div>{% if proof.proof %}<a href="{{ proof.proof.url }}" target="_blank" rel="noopener">{{ proof.get_document_type_display }}</a>{% endif %} {% if proof.document_type == "payment" %}{{ proof.price_paid|idr_format }}{% elif order.is_confirmed %}· Approved, payment outstanding{% endif %}</div>
+        {% empty %}No document{% endfor %}</td>
         <td data-sort="{{ order.created_at|date:'U' }}">{{ order.created_at|date:"d M Y H:i" }}</td>
-        <td><span class="tag {{ order.is_confirmed|yesno:'paid,review' }}">{{ order.is_confirmed|yesno:"Confirmed,Pending" }}</span></td>
+        <td><span class="tag {{ order.is_confirmed|yesno:'paid,review' }}">{{ order.registration_status }}</span></td>
         <td>
           <button data-open="order-{{ order.pk }}">View</button>
           <dialog id="order-{{ order.pk }}" aria-labelledby="review-{{ order.pk }}">
@@ -50,13 +50,14 @@
               <div class="line"><span>{{ item.seminar.title }} · {{ item.seminar.date|date:"j M Y" }}<br>{{ item.ticket_category.name }} × {{ item.quantity }}</span><strong>{{ item.total_price|idr_format }}</strong></div>
             {% endfor %}
             <div class="line">Ticket total<strong>{{ order.calculated_total|idr_format }}</strong></div>
+            <div class="line"><a href="{% url 'invoice' order.pk %}">View invoice #{{ order.pk }}</a>{% if order.invoice_total != None %}<strong>{{ order.invoice_total|idr_format }}</strong>{% endif %}</div>
             {% for proof in order.paymentproof_set.all %}
-              <div class="line">{% if proof.proof %}<a href="{{ proof.proof.url }}" target="_blank" rel="noopener">View payment proof ↗</a>{% else %}Amount recorded{% endif %}<strong>{{ proof.price_paid|idr_format }}</strong></div>
-            {% empty %}<p class="notice">No payment proof attached.</p>{% endfor %}
-            <div class="line">Registration<strong>{{ order.is_confirmed|yesno:"Confirmed,Pending" }} {{ order.confirmation_date|date:"d M Y H:i" }}</strong></div>
+              <div class="line">{% if proof.proof %}<a href="{{ proof.proof.url }}" target="_blank" rel="noopener">Download {{ proof.get_document_type_display|lower }}</a>{% else %}Amount recorded{% endif %}<strong>{% if proof.document_type == "payment" %}{{ proof.price_paid|idr_format }}{% elif order.is_confirmed %}Approved · payment outstanding{% endif %}</strong></div>
+            {% empty %}<p class="notice">No document attached.</p>{% endfor %}
+            <div class="line">Registration<strong>{{ order.registration_status }} {{ order.confirmation_date|date:"d M Y H:i" }}</strong></div>
             <div class="actions">
-              {% if not order.is_confirmed %}
-                <form method="post" action="{% url 'confirm_order' order.pk %}">{% csrf_token %}<button class="primary">Confirm order &amp; send tickets</button></form>
+              {% if order.registration_status == 'Awaiting verification' %}
+                <form method="post" action="{% url 'confirm_order' order.pk %}">{% csrf_token %}{% for document in order.paymentproof_set.all %}<input type="hidden" name="document_id" value="{{ document.pk }}">{% endfor %}<button class="primary">Confirm order &amp; send tickets</button></form>
               {% endif %}
               <button data-close>Close</button>
             </div>

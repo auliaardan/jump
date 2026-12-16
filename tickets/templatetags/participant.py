@@ -19,7 +19,7 @@ def participant_navigation(request):
         link("Browse tickets", "registration", "seminar_detail"),
         link("Cart", "cart_detail"),
         link("Checkout", "checkout"),
-        link("My Purchase", "order_history", "order_confirmed"),
+        link("My Purchase", "order_history", "order_confirmed", "invoice", "upload_order_document"),
         link("My Tickets", "my_tickets", "ticket_booked_detail"),
     ]
     science = [link("Guidelines", "scicom_page", fragment="#scicom-rules")]

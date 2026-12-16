@@ -16,14 +16,12 @@
   <div class="line"><b>Total due</b><strong id="total">{{ total|idr_format }}</strong></div>
 </div>
 <div class="sheet">
-  <h3>Bank transfer</h3>
-  {{ payment_method.pay_method|editorial_text|linebreaks }}
-  <form method="post" enctype="multipart/form-data">
+  <p>Confirm your registration to reserve these seats and create your invoice. You can then submit a payment proof or guarantee letter from My Purchase.</p>
+  <form method="post">
     {% csrf_token %}
     <input type="hidden" name="discount_code_form" value="False">
     <input type="hidden" name="discount_code_name">
-    {% include 'jump/fields.html' %}
-    <div class="actions"><a href="{% url 'cart_detail' %}">← Cart</a><button class="btn btn-primary">Submit payment proof <span class="ne" aria-hidden="true">→</span></button></div>
+    <div class="actions"><a href="{% url 'cart_detail' %}">← Cart</a><button class="btn btn-primary">Confirm registration <span class="ne" aria-hidden="true">→</span></button></div>
   </form>
 </div>
 {% endblock %}

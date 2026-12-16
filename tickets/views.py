@@ -9,10 +9,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.mail import EmailMessage
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.db.models import Min
 from django.db.models import Sum
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -21,7 +21,8 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView, DetailView, TemplateView
 from openpyxl.workbook import Workbook
 
@@ -472,28 +473,9 @@ class CheckoutView(LoginRequiredMixin, View):
             return redirect('cart_detail')
 
         total = sum(item.total_price() for item in cart.cartitem_set.all())
-        payment_method = PaymentMethod.objects.last()
-        form = PaymentProofForm()
-        return render(request, 'tickets/checkout.html', {
-            'cart': cart,
-            'total': total,
-            'form': form,
-            'payment_method': payment_method
-        })
+        return render(request, 'tickets/checkout.html', {'cart': cart, 'total': total})
 
     def post(self, request, *args, **kwargs):
-        form = PaymentProofForm(request.POST, request.FILES)
-        if not form.is_valid():
-            cart = get_object_or_404(Cart, user=request.user)
-            total = sum(item.total_price() for item in cart.cartitem_set.all())
-            payment_method = PaymentMethod.objects.last()
-            return render(request, 'tickets/checkout.html', {
-                'cart': cart,
-                'total': total,
-                'form': form,
-                'payment_method': payment_method
-            })
-
         try:
             with transaction.atomic():
                 cart = get_object_or_404(Cart.objects.select_for_update(), user=request.user)
@@ -509,24 +491,15 @@ class CheckoutView(LoginRequiredMixin, View):
                 discount_code = None
                 if request.POST.get('discount_code_form') == "True":
                     code = request.POST.get('discount_code_name')
-                    discount_code = DiscountCode.objects.filter(code=code, discount_percentage__range=(0, 100)).first()
-                    if discount_code and discount_code.is_valid():
-                        total = discount_code.apply_discount(total)
+                    discount_code = DiscountCode.objects.select_for_update().filter(
+                        code=code, discount_percentage__range=(0, 100)
+                    ).first()
+                    if not discount_code or not discount_code.is_valid():
+                        messages.error(request, "The discount is no longer available. Please review your total.")
+                        return redirect('checkout')
+                    total = discount_code.apply_discount(total)
 
-                total_str = request.POST.get('final_total', None)
-                if total_str is not None:
-                    try:
-                        posted_total = float(total_str)
-                        if round(posted_total, 2) != round(float(total), 2):
-                            messages.warning(
-                                request,
-                                "The submitted total did not match the cart total. "
-                                "We used the current cart total instead."
-                            )
-                    except ValueError:
-                        messages.warning(request, "Invalid total submitted; using current cart total.")
-
-                order = Order.objects.create(user=request.user)
+                order = Order.objects.create(user=request.user, invoice_total=round(total), discount_code=discount_code)
 
                 # Create OrderItems from CartItems and update ticket categories
                 for cart_item in cart_items:
@@ -540,19 +513,14 @@ class CheckoutView(LoginRequiredMixin, View):
                         quantity=cart_item.quantity,
                         price=ticket_category.price,  # Store the price at time of purchase
                     )
-                    ticket_category.booked_seats += cart_item.quantity
-                    ticket_category.save(update_fields=["booked_seats"])
+                    TicketCategory.objects.filter(pk=ticket_category.pk).update(
+                        booked_seats=F("booked_seats") + cart_item.quantity
+                    )
 
                 # CartItem's post_delete signal releases each hold exactly once.
                 cart.cartitem_set.all().delete()
 
-                proof = form.save(commit=False)
-                proof.order = order
-                proof.price_paid = total
-                proof.save()
-
-                # Handle discount code usage (if applicable)
-                if discount_code and discount_code.is_valid():
+                if discount_code:
                     discount_code.used_count += 1
                     discount_code.save()
 
@@ -560,22 +528,112 @@ class CheckoutView(LoginRequiredMixin, View):
             messages.error(request, str(exc))
             return redirect('cart_detail')
 
-        email_subject = 'Your Order Confirmation'
-        email_body = render_to_string('tickets/emails/payment_received.html', {
-            'user': request.user,
-            'order': order,
-            'total': int(total),
-        })
-        email = EmailMessage(
-            email_subject,
-            email_body,
-            'admin@jakartaurologymedicalupdate.com',
-            [request.user.email],
-        )
-        email.content_subtype = 'html'
-        email.send()
+        return redirect('invoice', order_id=order.pk)
 
-        return redirect('order_confirmed')
+
+def invoice_page(request, order, form=None):
+    items = list(order.orderitem_set.select_related("ticket_category__seminar").order_by("pk"))
+    for item in items:
+        item.line_total = item.price * item.quantity
+    subtotal = sum(item.line_total for item in items)
+    total = order.invoice_total
+    documents = list(order.paymentproof_set.all())
+    if total is None:
+        # Legacy checkout stored its discounted total on the payment proof.
+        total = subtotal
+        if len(documents) == 1 and order.transaction_id != "Manual admin ticket upload":
+            total = documents[0].price_paid
+    context = {
+        "order": order, "items": items, "subtotal": subtotal, "discount": subtotal - total,
+        "total": total, "documents": documents, "form": form or PaymentProofForm(),
+        "payment_method": PaymentMethod.objects.last(),
+    }
+    if request.method == "GET" and request.GET.get("download") == "1":
+        response = render(request, "tickets/invoice_download.html", context)
+        response["Content-Disposition"] = f'attachment; filename="JUMP-invoice-{order.pk}.html"'
+        return response
+    return render(request, "tickets/invoice.html", context)
+
+
+@login_required
+@never_cache
+@require_GET
+def invoice(request, order_id):
+    orders = Order.objects.select_related("user").prefetch_related("paymentproof_set")
+    if not (request.user.is_active and request.user.is_staff):
+        orders = orders.filter(user=request.user)
+    return invoice_page(request, get_object_or_404(orders, pk=order_id))
+
+
+@login_required
+@never_cache
+@require_GET
+def order_document(request, name):
+    documents = PaymentProof.objects.filter(proof=name)
+    if not (request.user.is_active and request.user.is_staff):
+        documents = documents.filter(order__user=request.user)
+    document = documents.first()
+    if not document:
+        raise Http404
+    try:
+        return FileResponse(document.proof.open("rb"), as_attachment=True, content_type="application/octet-stream")
+    except FileNotFoundError:
+        raise Http404
+
+
+@login_required
+@never_cache
+@require_POST
+def upload_order_document(request, order_id):
+    with transaction.atomic():
+        order = get_object_or_404(Order.objects.select_for_update(), pk=order_id, user=request.user)
+        if not order.can_upload_document:
+            messages.info(request, "This order is no longer awaiting a document.")
+            return redirect("invoice", order_id=order.pk)
+        form = PaymentProofForm(request.POST, request.FILES)
+        if not form.is_valid():
+            return invoice_page(request, order, form)
+        document = form.save(commit=False)
+        document.order = order
+        document.price_paid = order.invoice_total if document.document_type == PaymentProof.PAYMENT else 0
+        document.save()
+
+    if document.document_type == PaymentProof.PAYMENT:
+        email = EmailMessage(
+            "Your Order Confirmation",
+            render_to_string("tickets/emails/payment_received.html", {
+                "user": request.user, "order": order, "total": order.invoice_total,
+            }),
+            "admin@jakartaurologymedicalupdate.com", [request.user.email],
+        )
+        email.content_subtype = "html"
+        email.send(fail_silently=True)
+    messages.success(request, f"{document.get_document_type_display()} submitted for committee review.")
+    return redirect("invoice", order_id=order.pk)
+
+
+@login_required
+@require_POST
+def cancel_invoice(request, order_id):
+    try:
+        with transaction.atomic():
+            order = get_object_or_404(Order.objects.select_for_update(), pk=order_id, user=request.user)
+            if order.can_cancel:
+                for item in order.orderitem_set.order_by("ticket_category_id"):
+                    released = TicketCategory.objects.filter(
+                        pk=item.ticket_category_id, booked_seats__gte=item.quantity,
+                    ).update(booked_seats=F("booked_seats") - item.quantity)
+                    if not released:
+                        raise ValueError("Seat counts need committee review before cancellation.")
+                if order.discount_code_id:
+                    DiscountCode.objects.filter(pk=order.discount_code_id, used_count__gt=0).update(
+                        used_count=F("used_count") - 1)
+                order.cancelled_at = timezone.now()
+                order.save(update_fields=["cancelled_at"])
+                messages.success(request, "Invoice cancelled. Your seats have been released.")
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect("invoice", order_id=order.pk)
 
 
 @login_required
@@ -655,15 +713,16 @@ def admin_dashboard(request, section="overview"):
     return render(request, 'tickets/admin_dashboard.html', {
         **context,
         'orders': orders,
-        'pending': sum(not order.is_confirmed for order in orders),
+        'pending': sum(not order.is_confirmed and not order.cancelled_at for order in orders),
         'confirmed': sum(order.is_confirmed for order in orders),
         'proof_total': sum(proof.price_paid for order in orders if order.is_confirmed
-                           for proof in order.paymentproof_set.all()),
+                           for proof in order.paymentproof_set.all() if proof.document_type == PaymentProof.PAYMENT),
         'manual_ticket_form': ManualTicketUploadForm(),
     })
 
 
 def _generate_missing_tickets(request, order):
+    generated = 0
     for item in order.orderitem_set.all():
         existing_tickets = item.tickets.count()
         missing_tickets = max(item.quantity - existing_tickets, 0)
@@ -674,6 +733,8 @@ def _generate_missing_tickets(request, order):
             )
             ticket.generate_qr(ticket_url)
             ticket.save()
+            generated += 1
+    return generated
 
 
 def _send_order_confirmed_email(request, order):
@@ -874,7 +935,9 @@ def profile_view(request):
 
 @login_required
 def order_history(request):
-    orders = Order.objects.filter(user=request.user).order_by('-created_at')
+    orders = Order.objects.filter(user=request.user).prefetch_related(
+        "orderitem_set__ticket_category__seminar", "paymentproof_set"
+    ).order_by('-created_at')
 
     for order in orders:
         # Aggregate order items by seminar and ticket category
@@ -978,15 +1041,23 @@ class AddToCartView(View):
 @staff_member_required
 @require_POST
 def confirm_order_view(request, order_id):
-    order = get_object_or_404(Order.objects.prefetch_related('orderitem_set__tickets'), id=order_id)
-
-    # Idempotent: if already confirmed, don't create duplicate tickets
-    if not order.is_confirmed:
-        order.is_confirmed = True
-        order.confirmation_date = timezone.now()
-        order.save(update_fields=["is_confirmed", "confirmation_date"])
-
-    _generate_missing_tickets(request, order)
+    with transaction.atomic():
+        order = get_object_or_404(Order.objects.select_for_update(), pk=order_id)
+        if order.cancelled_at:
+            return redirect("admin_dashboard")
+        if not order.is_confirmed and order.invoice_total is not None:
+            # Bind approval to the document the reviewer actually saw.
+            document = order.paymentproof_set.first()
+            if not document or str(document.pk) != request.POST.get("document_id"):
+                messages.error(request, "Open the current document before confirming this order.")
+                return redirect("committee_orders")
+        generated = _generate_missing_tickets(request, order)
+        if order.is_confirmed and not generated:
+            return redirect("admin_dashboard")
+        if not order.is_confirmed:
+            order.is_confirmed = True
+            order.confirmation_date = timezone.now()
+            order.save(update_fields=["is_confirmed", "confirmation_date"])
 
     try:
         _send_order_confirmed_email(request, order)
@@ -1031,12 +1102,12 @@ def export_orders_view(request):
     headers = [
         'Username', 'Email', 'Nama Lengkap', 'NIK', 'NPWP', 'Institution',
         'No. Telfon', 'Order ID', 'Created At', 'Confirmed',
-        'Confirmation Date', 'Seminars', 'Total Price'
+        'Confirmation Date', 'Seminars', 'Total Price', 'Invoice total', 'Document type', 'Registration status'
     ]
     ws.append(headers)
 
     # 2) Iterate over *all* orders:
-    all_orders = Order.objects.all()
+    all_orders = Order.objects.prefetch_related("paymentproof_set")
 
     for order in all_orders:
         created_at_naive = order.created_at.replace(tzinfo=None) if order.created_at else None
@@ -1072,7 +1143,8 @@ def export_orders_view(request):
             )
         seminars_str = "; ".join(seminars_list)
 
-        payment_proof = PaymentProof.objects.filter(order=order).first()
+        documents = list(order.paymentproof_set.all())
+        payment_proof = next((doc for doc in documents if doc.document_type == PaymentProof.PAYMENT), None)
         price_paid = float(payment_proof.price_paid) if payment_proof else 0.0
 
         user = order.user
@@ -1097,6 +1169,9 @@ def export_orders_view(request):
             confirmation_date_naive,
             seminars_str,
             price_paid,
+            order.invoice_total,
+            ", ".join(doc.get_document_type_display() for doc in documents),
+            order.registration_status,
         ])
 
     # Optional number formatting for the price (the 12th column now)
@@ -1122,6 +1197,7 @@ def export_orders_for_seminar_view(request, seminar_id):
     orders_for_seminar = (
         Order.objects
         .filter(orderitem__ticket_category__seminar=seminar)
+        .prefetch_related("paymentproof_set")
         .distinct()
     )
 
@@ -1134,7 +1210,7 @@ def export_orders_for_seminar_view(request, seminar_id):
     headers = [
         'Username', 'Email', 'Nama Lengkap', 'NIK', 'NPWP', 'Institution',
         'No. Telfon', 'Order ID', 'Created At', 'Confirmed',
-        'Confirmation Date', 'Seminars', 'Total Price'
+        'Confirmation Date', 'Seminars', 'Total Price', 'Invoice total', 'Document type', 'Registration status'
     ]
     ws.append(headers)
 
@@ -1173,7 +1249,8 @@ def export_orders_for_seminar_view(request, seminar_id):
             )
         seminars_str = "; ".join(seminars_list)
 
-        payment_proof = PaymentProof.objects.filter(order=order).first()
+        documents = list(order.paymentproof_set.all())
+        payment_proof = next((doc for doc in documents if doc.document_type == PaymentProof.PAYMENT), None)
         price_paid = float(payment_proof.price_paid) if payment_proof else 0.0
 
         user = order.user
@@ -1192,6 +1269,9 @@ def export_orders_for_seminar_view(request, seminar_id):
             confirmation_date_naive,
             seminars_str,
             price_paid,
+            order.invoice_total,
+            ", ".join(doc.get_document_type_display() for doc in documents),
+            order.registration_status,
         ])
 
     # Optional: format the total price column

@@ -1,0 +1,18 @@
+<p>Jakarta Urology Medical Update · {{ order.created_at|date:"j F Y" }}</p>
+<div class="line"><b>Issued to</b><span>{{ order.user.nama_lengkap|default:order.user.username }}<br>{{ order.user.institution }}<br>{{ order.user.email }}</span></div>
+{% load custom_filters %}
+{% for item in items %}
+  <div class="line"><div><b>{{ item.ticket_category.seminar.title }}</b><p>{{ item.ticket_category.name }} · {{ item.quantity }} × {{ item.price|idr_format }}</p></div><strong>{{ item.line_total|idr_format }}</strong></div>
+{% endfor %}
+{% if discount > 0 %}
+  <div class="line"><span>Subtotal</span><span>{{ subtotal|idr_format }}</span></div>
+  <div class="line"><span>Discount</span><span>−{{ discount|idr_format }}</span></div>
+{% endif %}
+<div class="line"><b>Invoice total</b><strong>{{ total|idr_format }}</strong></div>
+<div class="line"><b>Registration</b><span>{{ order.registration_status }}</span></div>
+{% for document in documents %}
+  <div class="line"><span>{{ document.get_document_type_display }}</span><strong>{% if document.document_type == 'guarantee' and order.is_confirmed %}Approved · payment outstanding{% elif document.document_type == 'payment' and order.is_confirmed %}Verified · {{ document.price_paid|idr_format }}{% elif order.cancelled_at %}Cancelled{% else %}Awaiting verification{% endif %}</strong></div>
+{% endfor %}
+{% if not order.cancelled_at and payment_method.pay_method|editorial_text %}
+  <h3>Bank transfer</h3>{{ payment_method.pay_method|editorial_text|linebreaks }}
+{% endif %}

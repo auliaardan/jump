@@ -10,6 +10,6 @@
     <a href="{% url 'ticket_booked_detail' ticket.pk %}" class="btn btn-primary">View QR ticket <span class="ne" aria-hidden="true">→</span></a>
   </article>
   {% endwith %}
-{% empty %}<p class="sheet">Your tickets will appear here after the committee confirms your payment.</p>{% endfor %}
+{% empty %}<p class="sheet">Your tickets will appear here after the committee confirms your registration.</p>{% endfor %}
 <a href="{% url 'order_history' %}">My purchases <span class="ne" aria-hidden="true">→</span></a>
 {% endblock %}

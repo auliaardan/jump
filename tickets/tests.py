@@ -138,18 +138,20 @@ class BookingTests(ParticipantTests):
         self.assertEqual(category.reserved_seats, 0)
 
     def checkout(self):
-        proof = SimpleUploadedFile("proof.pdf", b"%PDF-1.4\n%%EOF", content_type="application/pdf")
-        response = self.client.post(reverse("checkout"), {"proof": proof, "final_total": "1"})
-        self.assertRedirects(response, reverse("order_confirmed"), fetch_redirect_response=False)
+        response = self.client.post(reverse("checkout"), {"final_total": "1"})
+        order = Order.objects.get(user=self.buyer)
+        self.assertRedirects(response, reverse("invoice", args=[order.pk]))
+        return order
 
-    def test_checkout_without_proof_keeps_cart_and_reservation(self):
+    def test_checkout_creates_invoice_before_requesting_proof(self):
         self.add(2)
-        response = self.client.post(reverse("checkout"), {"final_total": "200000"})
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("proof", response.context["form"].errors)
-        self.assertFalse(Order.objects.exists())
-        self.assertEqual(CartItem.objects.get(cart__user=self.buyer).quantity, 2)
-        self.assert_inventory(2)
+        order = self.checkout()
+        self.client.post(reverse("checkout"))
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(order.invoice_total, 200000)
+        self.assertFalse(PaymentProof.objects.exists())
+        self.assertFalse(CartItem.objects.exists())
+        self.assert_inventory(0, booked=2)
         self.assertFalse(mail.outbox)
 
     def test_checkout_uses_server_total_and_snapshots_prices(self):
@@ -164,6 +166,11 @@ class BookingTests(ParticipantTests):
             order.orderitem_set.values_list("ticket_category_id", "quantity", "price"),
             [(self.student.pk, 2, Decimal("100000")), (self.regular.pk, 1, Decimal("250000"))],
         )
+        self.client.post(reverse("upload_order_document", args=[order.pk]), {
+            "document_type": "payment",
+            "proof": SimpleUploadedFile("receipt.pdf", b"%PDF-1.4", "application/pdf"),
+            "price_paid": 1,
+        })
         proof = PaymentProof.objects.get(order=order)
         self.assertEqual(proof.price_paid, Decimal("450000"))
         self.assertTrue(proof.proof.storage.exists(proof.proof.name))
