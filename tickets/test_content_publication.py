@@ -62,25 +62,30 @@ class ContentPublicationTests(TestCase):
                 role="  Moderator  " if order == 1 else "", institution="FKUI" if order == 1 else "",
             )
         WebsiteContent.objects.create().faculties.set(current.faculties.all())
-        for route in ("seminar_list", "seminar_page"):
+        for route in ("seminar_list", "seminar_page", "faculties"):
             page = self.page(route)
             people = page.context["faculties"]
-            self.assertEqual([p["name"] for p in people], ["First", "Second", "Last"])
-            self.assertNotContains(page, "Private specialty")
+            if route == "seminar_list":
+                self.assertEqual([p["name"] for p in people], ["First", "Second", "Last"])
+                self.assertNotContains(page, ">Earlier<")
+                self.assertNotContains(page, "faculty-search")
+                self.assertContains(page, "View all 4 faculty")
+                continue
+            self.assertContains(page, "Private specialty")
             self.assertNotContains(page, ">Hidden<")
-            self.assertNotContains(page, ">Earlier<")
+            self.assertContains(page, ">Earlier<")
             self.assertContains(page, 'aria-pressed="false">Oncology</button>', count=1)
-            self.assertContains(page, 'class="faculty-filter" data-category=', count=2)
+            self.assertContains(page, 'class="faculty-filter" data-category=', count=3)
             self.assertContains(page, 'aria-pressed="false">General faculty</button>', count=1)
             self.assertContains(page, '<h3>Oncology</h3>', count=1)
             self.assertContains(page, '<h3>General faculty</h3>', count=1)
-            self.assertContains(page, 'Showing 3 of 3 faculty')
+            self.assertContains(page, 'Showing 4 of 4 faculty')
             for phrase in ("All faculty", "Professor", "Moderator", "FKUI", "Clear filters", "No matching faculty"):
                 self.assertContains(page, phrase)
             self.assertNotContains(page, '<p class="small"></p>')
             self.assertNotContains(page, '<p class="topic"></p>')
 
-    def test_speech_selection_and_dedicated_about(self):
+    def test_speech_selection_and_about_redirect(self):
         address = "Opening remarks " * 50 + "Full closing paragraph"
         first, second, other, draft = [
             WelcomingSpeech.objects.create(
@@ -107,9 +112,7 @@ class ContentPublicationTests(TestCase):
         self.assertContains(page, "<span>Chair</span>", count=2)
         html = page.content.decode()
         self.assertLess(html.index("First chair"), html.index("Second chair"))
-        about = self.page("about_us")
-        self.assertContains(about, "Other chair")
-        self.assertNotContains(about, "Draft chair")
+        self.assertRedirects(self.client.get(reverse("about_us")), "/#about", fetch_redirect_response=False)
 
     def test_inline_quote_paragraphs_and_optional_portrait(self):
         speaker = WelcomingSpeech.objects.create(
@@ -117,16 +120,15 @@ class ContentPublicationTests(TestCase):
             speech="Dear guests,\nWelcome.\n\nOur final paragraph.", image="about_us/portrait.jpg",
             is_published=True,
         )
-        for route in ("seminar_list", "about_us"):
-            page = self.page(route)
-            self.assertContains(page, '<blockquote class="welcome-quote">', count=1)
-            self.assertContains(page, "Research &amp; practice")
-            self.assertContains(page, speaker.image.url)
-            self.assertContains(page, "<p>Dear guests,<br>Welcome.</p>")
-            self.assertContains(page, "<p>Our final paragraph.</p>")
-            html = page.content.decode()
-            self.assertLess(html.index("Research &amp; practice"), html.index("Dear guests,"))
-            self.assertLess(html.index("Our final paragraph."), html.index('<footer class="speech-sign">'))
+        page = self.page()
+        self.assertContains(page, '<blockquote class="welcome-quote">', count=1)
+        self.assertContains(page, "Research &amp; practice")
+        self.assertContains(page, speaker.image.url)
+        self.assertContains(page, "<p>Dear guests,<br>Welcome.</p>")
+        self.assertContains(page, "<p>Our final paragraph.</p>")
+        html = page.content.decode()
+        self.assertLess(html.index("Research &amp; practice"), html.index("Dear guests,"))
+        self.assertLess(html.index("Our final paragraph."), html.index('<footer class="speech-sign">'))
 
         for quote in ("", "  \n  "):
             WelcomingSpeech.objects.filter(pk=speaker.pk).update(quote=quote, image="")
@@ -135,10 +137,9 @@ class ContentPublicationTests(TestCase):
             self.assertNotContains(page, "welcome-portrait")
             self.assertContains(page, "Our final paragraph.")
         WelcomingSpeech.objects.filter(pk=speaker.pk).update(quote="Private quotation", is_published=False)
-        for route in ("seminar_list", "about_us"):
-            page = self.page(route)
-            self.assertNotContains(page, "Private quotation")
-            self.assertNotContains(page, "Our final paragraph.")
+        page = self.page()
+        self.assertNotContains(page, "Private quotation")
+        self.assertNotContains(page, "Our final paragraph.")
 
     def test_homepage_flags_are_independent_of_dedicated_pages(self):
         landing = WebsiteContent.objects.create()
@@ -149,8 +150,8 @@ class ContentPublicationTests(TestCase):
         landing.faculties.add(SymposiumFaculty.objects.create(name="Speaker", is_published=True))
         landing.email_contact.add(email_contact.objects.create(email="contact@example.test"))
         sections = {
-            "welcoming_speeches": ("welcome", "about_us"), "faculty": ("faculty", "seminar_page"),
-            "contacts": ("contact", "about_us"), "venue": ("venue", "seminar_page"),
+            "welcoming_speeches": ("welcome", None), "faculty": ("faculty", "seminar_page"),
+            "contacts": ("contact", None), "venue": ("venue", "seminar_page"),
             "sponsors": ("sponsors", "sponsors"),
         }
         for flag, (section, route) in sections.items():
@@ -159,7 +160,8 @@ class ContentPublicationTests(TestCase):
                 page = self.page()
                 for anchor, _ in sections.values():
                     self.assert_section(page, anchor, anchor != section)
-                self.assert_section(self.page(route), section, True)
+                if route:
+                    self.assert_section(self.page(route), section, True)
                 WebsiteContent.objects.update(**{"show_" + flag: True})
         self.assertEqual(landing.welcoming.count(), 1)
         self.assert_section(self.page(), "welcome", True)
@@ -177,7 +179,7 @@ class ContentPublicationTests(TestCase):
         for anchor in ("welcome", "faculty", "venue", "contact", "sponsors"):
             self.assert_section(page, anchor, False)
         self.assertNotContains(page, "Sample Description")
-        for route in ("about_us", "seminar_page"):
+        for route in ("seminar_list", "seminar_page"):
             self.assertNotContains(self.page(route), "Sample Description")
         about.whatsapp_numbers.add(WhatsAppNumber.objects.create(number="+62 811-234-567"))
         WebsiteContent.objects.update(venue_booking_url="https://example.test/venue")
@@ -193,7 +195,7 @@ class ContentPublicationTests(TestCase):
 
     def test_no_implicit_creation_or_arbitrary_booklet(self):
         ConferenceEdition.objects.create(year=2027, name="Sample", booklet_url="https://example.test/booklet")
-        for route in ("seminar_list", "seminar_page", "about_us", "sponsors"):
+        for route in ("seminar_list", "seminar_page", "sponsors"):
             self.assertNotContains(self.page(route), "booklet")
         for model in (WebsiteContent, landing_page, seminars_page, about_us, WelcomingSpeech, SymposiumFaculty, Sponsor):
             self.assertFalse(model.objects.exists())
@@ -232,19 +234,19 @@ class ContentPublicationTests(TestCase):
         website = WebsiteContent.objects.create()
         website.welcoming.add(speech)
         website.faculties.set(symposium.faculties.all())
-        for route in ("seminar_list", "seminar_page"):
+        for route in ("seminar_list", "seminar_page", "faculties"):
             page = self.page(route)
             self.assertContains(page, '<span class="tag">Mentor</span>', count=3)
             self.assertContains(page, '<p class="topic">', count=2)
             self.assertNotContains(page, "Hidden topic")
             html = page.content.decode()
             self.assertLess(html.index("Renal imaging"), html.index("Surgical planning"))
-            self.assertLess(html.index("Surgical planning"), html.index("<h3>Oncology</h3>"))
-        for route in ("seminar_list", "about_us"):
-            page = self.page(route)
-            self.assertContains(page, '<span class="tag speaker-category">Leadership</span>')
-            self.assertContains(page, "Introductory words")
-            self.assertContains(page, "Full message")
+            if route != "seminar_list":
+                self.assertLess(html.index("Surgical planning"), html.index("<h3>Oncology</h3>"))
+        page = self.page()
+        self.assertContains(page, '<span class="tag speaker-category">Leadership</span>')
+        self.assertContains(page, "Introductory words")
+        self.assertContains(page, "Full message")
         speech.category = "  "
         speech.save()
         self.assertNotContains(self.page(), "speaker-category")
@@ -261,7 +263,7 @@ class ContentPublicationTests(TestCase):
             self.assertContains(page, 'src="/media/logo.jpg"', count=1)
             footer = page.content.decode().split('<footer class="footer">')[1]
             self.assertIn('href="#sponsors"', footer)
-            for name in ("timeline_page", "order_history", "my_tickets", "registration", "scicom_page"):
+            for name in ("faculties", "order_history", "my_tickets", "registration", "scicom_page"):
                 self.assertIn(f'href="{reverse(name)}"', footer)
         WebsiteContent.objects.create(show_sponsors=False)
         self.assertNotContains(self.page(), 'href="#sponsors"')

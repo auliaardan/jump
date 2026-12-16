@@ -1,0 +1,41 @@
+{% load custom_filters %}
+<div class="info-grid" id="scicom-join">
+  <article class="info-card">
+    <h3>Educational video &amp; flyer</h3>
+    <p>Deadline · {{ scicom_media_deadline_label }}</p>
+    {% if scicom_settings.accepting_new_submissions and is_scicom_media_submission_open %}
+      <a class="btn btn-primary" href="{% url 'create_submission' %}">Submit an entry <span class="ne" aria-hidden="true">→</span></a>
+    {% else %}<span class="tag">Submissions closed</span>{% endif %}
+  </article>
+  <article class="info-card">
+    <h3>Accepted presentations</h3>
+    <p>Deadline · {{ scicom_presentation_deadline_label }}</p>
+    {% if scicom_settings.accepting_presentation_submissions and is_scicom_presentation_submission_open %}
+      <a class="btn btn-primary" href="{% url 'submit_accepted_abstract' %}">Submit materials <span class="ne" aria-hidden="true">→</span></a>
+    {% else %}<span class="tag">Submissions closed</span>{% endif %}
+  </article>
+</div>
+<div class="science-layout">
+  <div id="scicom-rules" class="guideline">
+    <div class="eyebrow">Submission guidelines</div>
+    <p class="copy">Use the presentation pathway only for an abstract accepted under your account.</p>
+    {% for rule in scicom_rules %}
+      {% if rule.rule_name|editorial_text or rule.rule_description|editorial_text or rule.pdf_file %}
+      <article class="guideline">
+        {% if rule.rule_name|editorial_text %}<h3>{{ rule.rule_name }}</h3>{% endif %}
+        {{ rule.rule_description|editorial_text|linebreaks }}
+        {% if rule.pdf_file %}<a class="textlink" href="{{ rule.pdf_file.url }}">Download guidelines ↓</a>{% endif %}
+      </article>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if images %}
+  <div class="science-posters">
+    {% for entry in images %}
+      {% if entry.image %}
+        <a href="{{ entry.image.url }}"><img loading="lazy" src="{{ entry.image.url }}" alt="Scientific competition poster {{ forloop.counter }} · Open full size"></a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

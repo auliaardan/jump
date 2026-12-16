@@ -79,8 +79,7 @@ class WebsiteContentTests(TestCase):
         venue = ["Test Hall", "Street 123", "venue.jpg", page.venue_maps_url, page.venue_booking_url]
         for route, phrases in {
             "seminar_list": ["Hero copy", "Edited intro", "Symposium copy", "Workshop copy",
-                             "Registration copy", "Science copy", *venue],
-            "about_us": ["Edited intro", "History", "Our goals", "Better care", "gallery/five.jpg"],
+                             "Registration copy", "Science copy", *venue, "History", "Our goals", "Better care", "gallery/five.jpg"],
             "seminar_page": ["Symposium copy", "Main session details", "flyer.jpg",
                              "Overview copy", "plan.png", *venue],
             "workshop_page": ["Workshop copy", "Wear scrubs"],
@@ -98,18 +97,17 @@ class WebsiteContentTests(TestCase):
         page.faculties.add(SymposiumFaculty.objects.create(name="Selected professor", is_published=True))
         self.assertContains(self.page(), "Selected professor")
         self.assertContains(self.page("seminar_page"), "Selected professor")
-        for route in ("seminar_list", "seminar_page", "about_us", "timeline_page", "sponsors"):
+        for route in ("seminar_list", "seminar_page", "faculties", "sponsors"):
             self.assertContains(self.page(route), page.booklet_url)
         for values in ({"show_booklet": False}, {"show_booklet": True, "booklet_url": ""},
                        {"booklet_url": "javascript:alert(1)"}):
             WebsiteContent.objects.update(**values)
-            for route in ("seminar_list", "about_us"):
-                self.assertNotContains(self.page(route), "booklet")
+            self.assertNotContains(self.page(), "booklet")
 
     def test_no_content_or_legacy_fallback(self):
         seminars_page.objects.create(venue_name="Legacy venue")
         SymposiumCountdown.objects.create(date=timezone.now() + timedelta(days=1))
-        for route in ("seminar_list", "seminar_page", "workshop_page", "timeline_page", "about_us"):
+        for route in ("seminar_list", "seminar_page", "workshop_page", "faculties"):
             response = self.page(route)
             for phrase in ("Sample Description", "Legacy venue", "data-countdown", "booklet"):
                 self.assertNotContains(response, phrase)
@@ -119,18 +117,16 @@ class WebsiteContentTests(TestCase):
         self.event("Workshop", category=Seminar.WORKSHOP)
         self.assertNotContains(self.page(), "data-countdown")
         self.event("Draft", is_published=False)
-        for route in ("seminar_list", "timeline_page"):
-            response = self.page(route)
-            self.assertNotContains(response, "data-countdown")
-            self.assertContains(response, 'class="calendar"')
+        response = self.page()
+        self.assertNotContains(response, "data-countdown")
+        self.assertContains(response, 'class="calendar"')
 
     def test_main_symposium_order_schedule_changes_and_expiry(self):
         self.event("Earlier", days=1, display_order=5)
         self.event("Later", days=8)
         main = self.event("Main", days=4)
         Seminar.objects.create(title="Tie", date=main.date, is_published=True)
-        for route in ("seminar_list", "timeline_page"):
-            self.assertEqual(self.page(route).context["countdown"], {"title": "Main", "date": main.date})
+        self.assertEqual(self.page().context["countdown"], {"title": "Main", "date": main.date})
         main.date -= timedelta(days=1)
         main.save()
         self.assertEqual(self.page().context["countdown"]["date"], main.date)
@@ -143,11 +139,10 @@ class WebsiteContentTests(TestCase):
         target = timezone.now() + timedelta(days=1)
         page = WebsiteContent.objects.create(countdown_mode="custom", countdown_title="Opening bell",
                                              countdown_target=target)
-        for route in ("seminar_list", "timeline_page"):
-            response = self.page(route)
-            self.assertContains(response, "Opening bell")
-            self.assertContains(response, "+07:00")
-            self.assertContains(response, "WIB")
+        response = self.page()
+        self.assertContains(response, "Opening bell")
+        self.assertContains(response, "+07:00")
+        self.assertContains(response, "WIB")
         self.event("Future symposium")
         page.countdown_target = timezone.now() - timedelta(minutes=1)
         page.save()
@@ -155,7 +150,6 @@ class WebsiteContentTests(TestCase):
         page.countdown_mode = "hidden"
         page.countdown_target = target
         page.save()
-        for route in ("seminar_list", "timeline_page"):
-            response = self.page(route)
-            self.assertNotContains(response, "data-countdown")
-            self.assertContains(response, 'class="calendar"')
+        response = self.page()
+        self.assertNotContains(response, "data-countdown")
+        self.assertContains(response, 'class="calendar"')

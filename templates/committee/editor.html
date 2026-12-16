@@ -14,7 +14,7 @@
     {% include "committee/fields.html" %}
     {% if association %}
       <label class="checklabel"><input name="selected" type="checkbox" {% if selected %}checked{% endif %}>
-        {% if section == "speeches" %}Select for homepage{% elif section == "faculty" %}Include in faculty directory{% else %}Include in website contacts{% endif %}
+        {% if section == "speeches" %}Select for homepage{% elif section == "faculty" %}Show on homepage{% else %}Include in website contacts{% endif %}
       </label>
     {% endif %}
     {% if section == "programme" %}

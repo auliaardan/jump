@@ -126,6 +126,11 @@ admin.site.register(CartItem)
 
 @admin.register(WebsiteContent)
 class WebsiteContentAdmin(admin.ModelAdmin):
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "faculties":
+            kwargs["label"] = "Show on homepage"
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
     filter_horizontal = ("welcoming", "faculties", "whatsapp_numbers", "email_contact")
     fieldsets = (
         ("Hero and About JUMP", {"fields": (
@@ -145,7 +150,7 @@ class WebsiteContentAdmin(admin.ModelAdmin):
             "booklet_url", "whatsapp_numbers", "email_contact",
         )}),
         ("Selections", {"fields": ("welcoming", "faculties"),
-                        "description": "Select homepage speeches and the symposium directory. Only published entries appear."}),
+                        "description": "Select homepage speeches and faculty. Only published entries appear."}),
         ("Homepage visibility", {"fields": (
             "show_welcoming_speeches", "show_faculty", "show_venue", "show_contacts",
             "show_sponsors", "show_booklet",

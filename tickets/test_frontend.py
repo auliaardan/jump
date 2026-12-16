@@ -29,7 +29,7 @@ class ProgrammeTests(TestCase):
         event.refresh_from_db()
         TicketCategory.objects.create(seminar=event, price=125000, available_seats=7)
         WelcomingSpeech.objects.create(is_published=True, name="Test Chair", title="Chair", speech="Welcome to our event")
-        for route in ("seminar_list", "workshop_page", "registration", "timeline_page"):
+        for route in ("seminar_list", "workshop_page", "registration"):
             with self.subTest(route=route):
                 page = self.client.get(reverse(route))
                 self.assertContains(page, title)
@@ -43,7 +43,7 @@ class ProgrammeTests(TestCase):
         event = Seminar.objects.create(title="Previous meeting", date=timezone.now() - timedelta(days=7))
         category = TicketCategory.objects.create(seminar=event)
         self.assertNotContains(self.client.get(reverse("registration")), event.title)
-        self.assertContains(self.client.get(reverse("timeline_page")), event.title)
+        self.assertContains(self.client.get("/"), event.title)
         self.client.force_login(participant("reader"))
         self.assertContains(self.client.get(reverse("seminar_detail", args=[event.pk])), "Registration closed")
         response = self.client.post(reverse("add_to_cart", args=[event.pk]), {"ticket_category_id": category.pk})
@@ -149,8 +149,9 @@ class ProgrammePresentationTests(TestCase):
             self.assertEqual(page.context["workshops"], directory)
             self.assertEqual(list(page.context["events"]), chronological)
             self.assertEqual(page.context["next_event"], self.early)
-        timeline = self.client.get(reverse("timeline_page"))
-        self.assertEqual(list(timeline.context["events"]), chronological)
+        self.assertRedirects(self.client.get(reverse("timeline_page")), "/#timeline", fetch_redirect_response=False)
+        timeline = self.client.get("/")
+        self.assertEqual(list(timeline.context["calendar"]["events"]), chronological)
 
     def test_catalogues_show_and_find_compact_names(self):
         for route, params in (("registration", {}), ("seminar_catalogue_partial", {}),

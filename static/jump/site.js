@@ -136,12 +136,7 @@
     function tick() {
       const remaining = target - Date.now();
       if (!(remaining > 0)) {
-        const timeline = clock.closest("#timeline");
-        clock.closest(".countdown").remove();
-        if (!timeline.querySelector(".calendar")) {
-          timeline.remove();
-          all('a[href="#timeline"]').forEach((link) => link.remove());
-        }
+        clock.closest(".countdown")?.remove();
         return;
       }
       const seconds = Math.ceil(remaining / 1000);

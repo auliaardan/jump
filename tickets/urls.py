@@ -1,17 +1,21 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import committee, views
-from .views import SeminarDetailView, CartDetailView, RemoveFromCartView, AddToCartView, about_us_view, SeminarsView, \
+from .views import SeminarDetailView, CartDetailView, RemoveFromCartView, AddToCartView, SeminarsView, \
     WorkshopView, CheckoutView, apply_discount, cart_item_count, ScicomView, baseView, SponsorsView, create_submission, \
     scicom_dashboard, export_scicom_submissions_excel, submit_accepted_abstract, accepted_submissions_dashboard, \
-    TimelineView, toggle_scicom_submission_mode, update_scicom_deadlines
+    toggle_scicom_submission_mode, update_scicom_deadlines
 
 urlpatterns = [
                   path('', baseView.as_view(), name='seminar_list'),
+                  path('faculties/', views.FacultyView.as_view(), name='faculties'),
+                  path('registration/guidelines/', ScicomView.as_view(template_name='jump/guidelines.html'),
+                       name='participant_guidelines'),
                   path('registration/', views.registration, name='registration'),
-                  path('timeline/', TimelineView.as_view(), name='timeline_page'),
+                  path('timeline/', RedirectView.as_view(url="/#timeline"), name='timeline_page'),
                   path('submission/create/', create_submission, name='create_submission'),
                   path('submission/accepted/', submit_accepted_abstract, name='submit_accepted_abstract'),
                   path('accepted/dashboard/', accepted_submissions_dashboard, name='accepted_submissions_dashboard'),
@@ -23,7 +27,7 @@ urlpatterns = [
                   path('scientific_competition/', ScicomView.as_view(), name='scicom_page'),
                   path('cart/', CartDetailView.as_view(), name='cart_detail'),
                   path('programs/partial/', views.seminar_catalogue_partial, name='seminar_catalogue_partial'),
-                  path('about_us/', about_us_view.as_view(), name='about_us'),
+                  path('about_us/', RedirectView.as_view(url="/#about"), name='about_us'),
                   path('remove_from_cart/<int:item_id>/', RemoveFromCartView.as_view(), name='remove_from_cart'),
                   path('add_to_cart/<int:seminar_id>/', AddToCartView.as_view(), name='add_to_cart'),
                   path('checkout/', CheckoutView.as_view(), name='checkout'),

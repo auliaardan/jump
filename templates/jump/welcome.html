@@ -2,32 +2,37 @@
 <section class="section optional-section section-rule" id="welcome">
   <div class="wrap">
     <div class="eyebrow">Welcome addresses</div>
-    <div class="head"><h2>A warm <em>welcome.</em></h2></div>
-    {% for person in welcoming_speeches %}
-    <article class="welcome-address" aria-labelledby="speaker-{{ person.pk }}">
-      <header class="welcome-speaker">
-        {% if person.image %}
-          <img class="welcome-portrait" loading="lazy" src="{{ person.image.url }}" alt="{{ person.name }}">
-        {% endif %}
-        {% if person.category %}<span class="tag speaker-category">{{ person.category }}</span>{% endif %}
-        <h3 id="speaker-{{ person.pk }}">{{ person.name }}</h3>
-        {% if person.title %}<p>{{ person.title }}</p>{% endif %}
-      </header>
-      <div class="welcome-copy">
-        {% if person.quote %}
-        <blockquote class="welcome-quote">
-          <span aria-hidden="true">“</span>
-          {{ person.quote|linebreaksbr }}
-        </blockquote>
-        {% endif %}
-        <div class="speech-body">{{ person.speech|linebreaks }}</div>
-        <footer class="speech-sign">
-          <strong>{{ person.name }}</strong>
-          {% if person.title %}<span>{{ person.title }}</span>{% endif %}
-        </footer>
-      </div>
-    </article>
-    {% endfor %}
+    <div class="head"><h2>A warm<br><em>welcome.</em></h2>
+      <p class="copy">Messages from the JUMP leadership and organizing committee.</p>
+    </div>
+    <div class="welcome-grid">
+      {% for person in welcoming_speeches %}
+      <article class="welcome-address" aria-labelledby="speaker-{{ person.pk }}">
+        <header class="welcome-speaker">
+          {% if person.image %}
+            <img class="welcome-portrait" loading="lazy" src="{{ person.image.url }}" alt="{{ person.name }}">
+          {% endif %}
+          <div>
+            {% if person.category %}<span class="tag speaker-category">{{ person.category }}</span>{% endif %}
+            <h3 id="speaker-{{ person.pk }}">{{ person.name }}</h3>
+            {% if person.title %}<p>{{ person.title }}</p>{% endif %}
+          </div>
+        </header>
+        <div class="welcome-copy">
+          {% if person.quote %}
+          <blockquote class="welcome-quote">
+            “{{ person.quote|linebreaksbr }}”
+          </blockquote>
+          {% endif %}
+          <div class="speech-body">{{ person.speech|linebreaks }}</div>
+          <footer class="speech-sign">
+            <strong>{{ person.name }}</strong>
+            {% if person.title %}<span>{{ person.title }}</span>{% endif %}
+          </footer>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
   </div>
 </section>
 {% endif %}

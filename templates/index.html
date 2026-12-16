@@ -3,15 +3,27 @@
 {% block theme %}homepage{% endblock %}
 {% block content %}
 {% include 'jump/hero.html' %}
+{% include 'jump/countdown.html' %}
 <section class="section about section-rule" id="about">
   <div class="wrap reveal">
     <div class="intro">
       <div class="about-side"><div class="eyebrow">01 / About JUMP</div><span class="mini-symbol" aria-hidden="true">✱</span><span class="small">JAKARTA UROLOGY<br>MEDICAL UPDATE / 2027</span></div>
       <div>
         <h2>Knowledge in motion.<br><span>Connecting the</span> <em>urology community.</em></h2>
-        <p class="copy">{{ intro|default:"Jakarta Urology Medical Update brings the urology community together through scientific sessions, practical workshops and opportunities to share research."|linebreaksbr }}</p>
-        <a class="textlink" href="{% url 'about_us' %}">About JUMP <span class="ne" aria-hidden="true">→</span></a>
+        {% if website.about_intro|editorial_text %}<p class="copy">{{ website.about_intro|editorial_text|linebreaksbr }}</p>{% endif %}
       </div>
+    </div>
+    <div class="about-story">
+      <div class="about-text">
+        {% if website.about_heading|editorial_text %}<h3>{{ website.about_heading|editorial_text }}</h3>{% endif %}
+        {% if website.about_left_heading|editorial_text %}<h4>{{ website.about_left_heading|editorial_text }}</h4>{% endif %}
+        {{ website.about_left_text|editorial_text|linebreaks }}
+        {% if website.about_right_heading|editorial_text %}<h4>{{ website.about_right_heading|editorial_text }}</h4>{% endif %}
+        {{ website.about_right_text|editorial_text|linebreaks }}
+      </div>
+      {% if photos %}<div class="about-photos">
+        {% for photo in photos %}<img loading="lazy" src="{{ photo.url }}" alt="JUMP conference">{% endfor %}
+      </div>{% endif %}
     </div>
     {% if events %}<div class="stats">
       <div class="stat"><strong>{{ symposia|length }}<span>.</span></strong><small>{{ symposia|length|pluralize:"Symposium,Symposia" }}</small></div>
@@ -23,7 +35,7 @@
 {% include 'jump/welcome.html' %}
 {% include 'jump/symposium.html' %}
 {% include 'jump/workshops.html' %}
-{% include 'jump/faculty.html' %}
+{% include 'jump/faculty.html' with featured=True %}
 <section class="section registration section-rule" id="registration"><div class="wrap">
   <div class="eyebrow">04 / Registration</div>
   <div class="head"><h2>Your learning.<br><em>Your choice.</em></h2><p class="copy">{{ website.registration_description|editorial_text|default:"Choose the sessions you want to attend. Each ticket has its own price and availability."|linebreaksbr }}</p></div>
@@ -52,7 +64,7 @@
     </div>
   </div><div class="abstract-art"><img src="{% static 'jump/research.svg' %}" alt=""></div></div>
 </div></section>
-{% include 'jump/timeline.html' %}
+{% include 'jump/timeline.html' with events=calendar.events period=calendar.period months=calendar.months next_event=calendar.next_event only %}
 {% include 'jump/venue.html' %}
 {% include 'jump/contact.html' %}
 {% include 'jump/sponsors.html' %}

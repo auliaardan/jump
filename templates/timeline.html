@@ -1,6 +1,0 @@
-{% extends 'jump/base.html' %}
-{% block title %}Timeline{% endblock %}
-{% block content %}
-{% include 'jump/timeline.html' %}
-{% if not events and not countdown %}<div class="section wrap"><h2>Event timeline</h2><p class="copy">Dates will be announced here.</p></div>{% endif %}
-{% endblock %}

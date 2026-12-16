@@ -1,6 +1,7 @@
 import datetime
 import json
 import re
+from zoneinfo import ZoneInfo
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -323,9 +324,11 @@ class ScicomView(ListView):
 
 def upcoming_events():
     """Keep past events accessible from the timeline and historical purchases."""
-    today = timezone.localdate()
+    # MySQL DATE(CONVERT_TZ(...)) is NULL without named timezone tables.
+    jakarta = ZoneInfo("Asia/Jakarta")
+    midnight = datetime.datetime.combine(timezone.localdate(timezone=jakarta), datetime.time.min, jakarta)
     return Seminar.objects.filter(
-        Q(end_date__date__gte=today) | Q(end_date__isnull=True, date__date__gte=today)
+        Q(end_date__gte=midnight) | Q(end_date__isnull=True, date__gte=midnight)
     )
 
 
@@ -338,9 +341,8 @@ def programme(events, query):
     ).order_by("display_order", "date", "pk")
 
 
-def schedule(events, page):
+def schedule(events):
     now = timezone.now()
-    countdown = countdown_for(page, now)
     months = {}
     for event in events:
         month = timezone.localtime(event.date).replace(day=1)
@@ -353,7 +355,7 @@ def schedule(events, page):
             period = first.strftime("%B" if first.year == last.year else "%B %Y") + " — "
         period += last.strftime("%B %Y")
     return {
-        "events": events, "months": dates, "period": period, "countdown": countdown,
+        "events": events, "months": dates, "period": period,
         "next_event": next((event for event in events if event.date > now), None),
     }
 
@@ -363,7 +365,7 @@ def directory(request):
     events = programme(upcoming_events(), query)
     page = website_content(request)
     return {
-        **schedule(sorted(events, key=lambda event: (event.date, event.pk)), page),
+        **schedule(sorted(events, key=lambda event: (event.date, event.pk))),
         "website": page,
         "workshop_intro": text(page and page.workshop_intro),
         "symposium_intro": text(page and page.symposium_intro),
@@ -392,7 +394,7 @@ class SeminarsView(TemplateView):
             **directory(self.request), "venue": venue_info(page),
             "symposium_details": text(page and page.symposium_details),
             "at_a_glance": text(page and page.at_a_glance_text),
-            **faculty_context(page),
+            **faculty_context(),
         }
 
 
@@ -402,46 +404,32 @@ class baseView(TemplateView):
     def get_context_data(self, **kwargs):
         page = website_content(self.request)
 
+        now = timezone.now()
+        photos = [getattr(page, f"about_image_{i}") for i in range(1, 6)] if page else []
+
         def enabled(field):
             return page is None or getattr(page, field)
 
         return {
             **directory(self.request),
-            "intro": text(page and page.about_intro),
-            **faculty_context(page if enabled("show_faculty") else None),
+            "calendar": schedule(Seminar.objects.order_by("date", "pk")),
+            "countdown": countdown_for(page, now),
+            "photos": [photo for photo in photos if photo],
+            **(faculty_context(page, featured=True) if enabled("show_faculty") else {}),
             **contacts(page if enabled("show_contacts") else None),
             "venue": venue_info(page) if enabled("show_venue") else None,
             "welcoming_speeches": public_speeches(page) if enabled("show_welcoming_speeches") else [],
             "sponsors": public_sponsors() if enabled("show_sponsors") else [],
             "competition": SciComSettings.objects.filter(pk=1).first(),
-            "now": timezone.now(),
+            "now": now,
         }
 
 
-class TimelineView(TemplateView):
-    template_name = "timeline.html"
+class FacultyView(TemplateView):
+    template_name = "faculties.html"
 
     def get_context_data(self, **kwargs):
-        return schedule(Seminar.objects.order_by("date", "pk"), website_content(self.request))
-
-
-class about_us_view(TemplateView):
-    template_name = "about_us.html"
-
-    def get_context_data(self, **kwargs):
-        about = website_content(self.request)
-        cards = []
-        if about:
-            for side in ("left", "right"):
-                heading = text(getattr(about, f"about_{side}_heading"))
-                body = text(getattr(about, f"about_{side}_text"))
-                if heading or body:
-                    cards.append((heading, body))
-        return {
-            "website": about, "intro": text(about and about.about_intro),
-            "heading": text(about and about.about_heading), "cards": cards,
-            "welcoming_speeches": public_speeches(), **contacts(about),
-        }
+        return faculty_context()
 
 
 def registration(request):

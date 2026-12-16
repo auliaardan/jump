@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator, validate_email
 from django.db.models import Case, When
 
-from .models import Seminar, Sponsor, WebsiteContent, WelcomingSpeech
+from .models import Seminar, Sponsor, SymposiumFaculty, WebsiteContent, WelcomingSpeech
 
 
 def text(value):
@@ -38,24 +38,28 @@ def public_speeches(landing=None):
     ]
 
 
-def faculty_context(page):
+def faculty_context(page=None, *, featured=False):
     people = []
     groups = {}
-    if page:
-        for person in page.faculties.filter(is_published=True).order_by("display_order", "pk"):
-            if not text(person.name):
-                continue
-            category = text(person.scientific_category) or "General faculty"
-            key = category.casefold()
-            group = groups.setdefault(key, {"key": key, "name": category, "people": []})
-            member = {
-                "name": text(person.name), "image": person.image, "title": text(person.title),
-                "institution": text(person.institution), "role": text(person.role),
-                "topic": text(person.topic),
-            }
-            people.append(member)
-            group["people"].append(member)
-    return {"faculties": people, "faculty_groups": list(groups.values())}
+    total = 0
+    faculty = SymposiumFaculty.objects.filter(is_published=True)
+    if featured:
+        total = sum(bool(text(name)) for name in faculty.values_list("name", flat=True))
+        faculty = page.faculties.filter(is_published=True) if page else faculty.none()
+    for person in faculty.order_by("display_order", "pk"):
+        if not text(person.name):
+            continue
+        category = text(person.scientific_category) or "General faculty"
+        key = category.casefold()
+        group = groups.setdefault(key, {"key": key, "name": category, "people": []})
+        member = {
+            "name": text(person.name), "image": person.image, "title": text(person.title),
+            "institution": text(person.institution), "role": text(person.role),
+            "topic": text(person.topic),
+        }
+        people.append(member)
+        group["people"].append(member)
+    return {"faculties": people, "faculty_groups": list(groups.values()), "faculty_total": total if featured else len(people)}
 
 
 def website_content(request):

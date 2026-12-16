@@ -1,9 +1,17 @@
-{% if faculties %}
+{% if faculty_total %}
 <section class="section optional-section section-rule" id="faculty"><div class="wrap">
   <div class="eyebrow">Mentorship &amp; scientific directory</div>
   <div class="head"><h2>Meet our<br><em>faculty.</em></h2>
     <p class="copy">Explore the scientific programme by specialty, speaker or session.</p>
   </div>
+  {% if featured %}
+    {% if faculties %}
+    <div class="faculty-grid featured-grid">
+      {% for person in faculties %}{% include 'jump/faculty_card.html' %}{% endfor %}
+    </div>
+    {% endif %}
+    <div class="faculty-action"><a class="btn btn-primary" href="{% url 'faculties' %}">View all {{ faculty_total }} faculty <span aria-hidden="true">↗</span></a></div>
+  {% else %}
   <div class="faculty-tools">
     <input class="faculty-search" type="search" aria-label="Search faculty" placeholder="Search names, institutions or topics" aria-controls="faculty-list">
     <div class="faculty-filters" role="group" aria-label="Scientific category">
@@ -21,21 +29,13 @@
       <h3>{{ group.name }}</h3>
       <div class="faculty-grid">
         {% for person in group.people %}
-        <article class="faculty-card">
-          {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
-          <div class="faculty-copy">
-            {% if person.role %}<span class="tag">{{ person.role }}</span>{% endif %}
-            <h4>{{ person.name }}</h4>
-            {% if person.title %}<p class="small">{{ person.title }}</p>{% endif %}
-            {% if person.institution %}<p>{{ person.institution }}</p>{% endif %}
-            {% if person.topic %}<p class="topic">{{ person.topic }}</p>{% endif %}
-          </div>
-        </article>
+        {% include 'jump/faculty_card.html' %}
         {% endfor %}
       </div>
     </div>
     {% endfor %}
   </div>
   <p id="no-faculty" role="status" hidden>No matching faculty. Try another search or clear filters.</p>
+  {% endif %}
 </div></section>
 {% endif %}

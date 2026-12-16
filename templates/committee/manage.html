@@ -20,8 +20,10 @@
     <p class="notice">Publication and registration dates are editorial settings. They do not restrict bookings. The automatic countdown uses published symposia.</p>
   {% elif section == 'sponsors' %}
     <p class="notice">Unpublished sponsors and empty tiers are omitted from public listings.</p>
+  {% elif section == 'faculty' %}
+    <p class="notice">All published faculty appear in the directory. Select “Show on homepage” to feature a member.</p>
   {% elif section == 'speeches' %}
-    <p class="notice">The homepage uses selected, published addresses. About JUMP shows all published addresses.</p>
+    <p class="notice">The homepage uses selected, published addresses.</p>
   {% endif %}
   <div class="controls">
     <input type="search" placeholder="Search {{ heading|lower }}" aria-label="Search {{ heading|lower }}">

@@ -1,0 +1,6 @@
+{% extends 'jump/base.html' %}
+{% block title %}Faculty directory{% endblock %}
+{% block content %}
+{% include 'jump/faculty.html' %}
+{% if not faculty_total %}<section class="section wrap"><h2>Faculty</h2><p class="copy">Faculty will be announced here.</p></section>{% endif %}
+{% endblock %}

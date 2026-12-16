@@ -192,4 +192,4 @@ class CommitteeTests(TestCase):
         self.client.post(self.website + "?edit=people", {"faculties": page.faculties.get().pk})
         self.assertNotContains(self.client.get("/"), "Our quote")
         self.assertContains(self.client.get("/"), "Academic topic")
-        self.assertContains(self.client.get(reverse("about_us")), "Our quote")
+        self.assertContains(self.client.get(manage("faculty", "new")), "Show on homepage")

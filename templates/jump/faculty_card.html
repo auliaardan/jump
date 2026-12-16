@@ -1,0 +1,10 @@
+<article class="faculty-card">
+  {% if person.image %}<img loading="lazy" class="person-photo" src="{{ person.image.url }}" alt="">{% endif %}
+  <div class="faculty-copy">
+    {% if person.role %}<span class="tag">{{ person.role }}</span>{% endif %}
+    <h4>{{ person.name }}</h4>
+    {% if person.title %}<p class="small">{{ person.title }}</p>{% endif %}
+    {% if person.institution %}<p>{{ person.institution }}</p>{% endif %}
+    {% if person.topic %}<p class="topic">{{ person.topic }}</p>{% endif %}
+  </div>
+</article>

@@ -12,8 +12,8 @@ register = template.Library()
 def participant_navigation(request):
     current = request.resolver_match.url_name
 
-    def link(label, route, *related, fragment=""):
-        return label, reverse(route) + fragment, current in (route, *related)
+    def link(label, route, *related):
+        return label, reverse(route), current in (route, *related)
 
     registration = [
         link("Browse tickets", "registration", "seminar_detail"),
@@ -22,7 +22,7 @@ def participant_navigation(request):
         link("My Purchase", "order_history", "order_confirmed", "invoice", "upload_order_document"),
         link("My Tickets", "my_tickets", "ticket_booked_detail"),
     ]
-    science = [link("Guidelines", "scicom_page", fragment="#scicom-rules")]
+    science = [link("Guidelines", "participant_guidelines")]
     settings = SciComSettings.objects.filter(pk=1).first()
     now = timezone.now()
     if settings and settings.accepting_new_submissions and now < settings.new_submission_deadline:

@@ -145,6 +145,6 @@ def content_form(group):
         widgets={"countdown_target": local_datetime(), "faculties": forms.CheckboxSelectMultiple(),
                  "welcoming": forms.CheckboxSelectMultiple(), "whatsapp_numbers": forms.CheckboxSelectMultiple(),
                  "email_contact": forms.CheckboxSelectMultiple()},
-        labels={"faculties": "Symposium directory", "welcoming": "Homepage welcoming speeches",
+        labels={"faculties": "Show on homepage", "welcoming": "Homepage welcoming speeches",
                 "email_contact": "Email contacts", "whatsapp_numbers": "WhatsApp contacts"},
     )

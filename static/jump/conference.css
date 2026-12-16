@@ -795,23 +795,27 @@ h3 {
   background: #101a1e;
 }
 .timeline-grid {
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
   border: 1px solid var(--line);
 }
 .countdown {
-  padding: 36px;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  z-index: 1;
+  max-width: 850px;
+  margin-top: -24px;
+  padding: 20px 28px;
+  border: 1px solid #ffb36365;
+  border-radius: 18px;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
   gap: 24px;
-  justify-content: center;
-  background: radial-gradient(ellipse at 0% 0%, #7b431b30, transparent 65%);
+  align-items: center;
+  background: radial-gradient(ellipse at top left, #7b431b30, transparent 65%), #142226;
+  box-shadow: 0 16px 36px #0005;
 }
 .countdown h3 {
-  font-size: 34px;
-  font-weight: 500;
-  line-height: 1.1;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  margin: 7px 0;
+  overflow-wrap: anywhere;
 }
 .count-grid {
   display: grid;
@@ -826,7 +830,8 @@ h3 {
 }
 .count-grid strong {
   display: block;
-  font-size: clamp(1.9rem, 4vw, 3.4rem);
+  color: var(--gold);
+  font-size: clamp(1.55rem, 4vw, 2.4rem);
   font-weight: 400;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
@@ -1223,9 +1228,10 @@ h3 {
     max-width: 240px;
   }
   .countdown {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 25px;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 20px;
+    margin-top: -16px;
   }
   .calendar {
     padding: 25px 18px;
@@ -1507,31 +1513,38 @@ h3 {
   background: radial-gradient(ellipse at top, #2a4b4b, #13242a);
   font-weight: 300;
 }
-.welcome-address {
+.welcome-grid {
   display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
-  gap: clamp(40px, 7vw, 112px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
   align-items: start;
-  padding-top: clamp(36px, 5vw, 76px);
-  border-top: 1px solid var(--line);
+}
+.welcome-address {
+  padding: clamp(20px, 2.5vw, 36px);
+  border: 1px solid var(--line);
+  border-top-color: var(--gold);
+  background: linear-gradient(135deg, #1b3033, #122024 55%);
+  border-radius: 16px;
   overflow-wrap: anywhere;
 }
-.welcome-address + .welcome-address {
-  margin-top: clamp(56px, 7vw, 100px);
+.welcome-address:nth-child(even) { border-top-color: #69bcb5; }
+.welcome-speaker {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 24px);
+  margin-bottom: 26px;
 }
 .welcome-portrait {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 520px;
-  object-fit: contain;
-  object-position: left center;
-  border-radius: 16px;
-  margin-bottom: 24px;
+  flex: none;
+  width: 21%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  object-position: center 25%;
+  border-radius: 10px;
 }
 .welcome-speaker h3 {
-  font-size: clamp(1.5rem, 2.2vw, 2.1rem);
-  font-weight: 500;
+  font-size: clamp(1.2rem, 1.8vw, 1.65rem);
+  margin-top: 10px;
   line-height: 1.15;
 }
 .welcome-speaker p,
@@ -1540,28 +1553,14 @@ h3 {
   color: #b2c8c6;
   margin-top: 7px;
 }
-.welcome-copy {
-  max-width: 46rem;
-}
 .welcome-quote {
-  margin: 0 0 30px;
-  color: var(--gold);
-  font: italic 400 clamp(1.6rem, 2.65vw, 2.65rem)/1.24 Georgia, serif;
-  letter-spacing: -0.025em;
-}
-.welcome-quote span {
-  display: block;
-  font: 6rem/0.8 Georgia, serif;
-  height: 0.55em;
-  color: var(--orange);
-}
-.welcome-quote::after {
-  content: "";
-  display: block;
-  margin-top: 28px;
-  width: 68px;
-  height: 2px;
-  background: var(--accent);
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border-left: 2px solid var(--gold);
+  background: #ffffff08;
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+  font-weight: bold;
 }
 .speech-body {
   color: #d1dedb;
@@ -1572,13 +1571,13 @@ h3 {
   margin-top: 1.1em;
 }
 .speech-sign {
-  margin-top: 32px;
-  padding-left: 18px;
-  border-left: 2px solid var(--orange);
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 .speech-sign span {
-  font-size: 0.92rem;
-  margin-top: 3px;
+  font-size: .8rem;
+  text-transform: uppercase;
 }
 .faculty-tools {
   display: flex;
@@ -1788,13 +1787,8 @@ h3 {
   .info-grid {
     grid-template-columns: 1fr;
   }
-  .welcome-address {
+  .welcome-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-  .welcome-portrait {
-    width: min(100%, 320px);
-    margin-bottom: 20px;
   }
   .person-photo {
     width: 83px;
