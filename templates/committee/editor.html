@@ -1,20 +1,22 @@
+{% load committee %}
 {% if form %}
 <dialog id="editor" aria-labelledby="editor-title">
   <div class="eyebrow">{{ heading }}</div>
   <h2 id="editor-title">{{ editor_title }}</h2>
   {% if group == 'countdown' %}
     <p class="notice">Automatic follows the first published symposium by display order, date and ID. Custom requires a target in Jakarta time. Hidden leaves the calendar available.</p>
-  {% elif group == 'people' %}
-    <p class="notice">Only published entries are displayed. Homepage visibility controls still apply.</p>
   {% elif section == 'programme' %}
     <p class="notice">Publication and registration dates do not restrict bookings.</p>
+  {% endif %}
+  {% if current_file %}
+    <p>Current file <a href="{{ current_file.url }}" target="_blank" rel="noopener">{{ current_file.name|filename }} ↗</a></p>
   {% endif %}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "committee/fields.html" %}
     {% if association %}
       <label class="checklabel"><input name="selected" type="checkbox" {% if selected %}checked{% endif %}>
-        {% if section == "speeches" %}Select for homepage{% elif section == "faculty" %}Show on homepage{% else %}Include in website contacts{% endif %}
+        {% if section == "speeches" or section == "faculty" %}Show on homepage{% else %}Include in website contacts{% endif %}
       </label>
     {% endif %}
     {% if section == "programme" %}

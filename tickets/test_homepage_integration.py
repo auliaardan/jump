@@ -7,7 +7,7 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .committee_forms import content_form
+from .committee_forms import CONTENT_GROUPS, content_form
 from .models import ImageForPage, Seminar, SymposiumFaculty, TicketCategory, WebsiteContent, scicom_rules
 from .tests import participant
 from .views import upcoming_events
@@ -65,11 +65,14 @@ class HomepageIntegrationTests(TestCase):
         self.assertContains(directory, person.name)
         self.assertNotContains(directory, draft.name)
 
-    def test_selection_labels(self):
+    def test_website_editors_match(self):
         request = RequestFactory().get("/admin/")
         request.user = participant("editor", staff=True)
-        for form in (content_form("people"), admin.site._registry[WebsiteContent].get_form(request)):
-            self.assertEqual(form.base_fields["faculties"].label, "Show on homepage")
+        dashboard = {name: field.label for key in CONTENT_GROUPS
+                     for name, field in content_form(key).base_fields.items()}
+        fields = admin.site._registry[WebsiteContent].get_form(request).base_fields
+        self.assertEqual(dashboard, {name: field.label for name, field in fields.items()})
+        self.assertNotIn("people", CONTENT_GROUPS)
 
     def test_past_calendar_and_custom_countdown_with_empty_catalogue(self):
         now = timezone.now()

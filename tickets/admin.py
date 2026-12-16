@@ -1,5 +1,7 @@
+from django import forms
 from django.contrib import admin
 
+from .committee_forms import CONTENT_GROUPS, CONTENT_LABELS
 from .models import Seminar, Order, PaymentProof, WebsiteContent, Cart, CartItem, \
     WhatsAppNumber, email_contact, PaymentMethod, DiscountCode, WelcomingSpeech, TicketCategory, scicom_rules, qrcode, \
     Sponsor, ImageForPage, SciComSubmission, SciComSettings, SymposiumFaculty
@@ -94,8 +96,41 @@ class SeminarAdmin(admin.ModelAdmin):
     inlines = [TicketCategoryInline]
 
 
+class HomepageSelectionForm(forms.ModelForm):
+    selected = forms.BooleanField(label="Show on homepage", required=False, initial=True,
+                                  help_text="Only published entries appear when the section is enabled.")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            page = WebsiteContent.objects.filter(pk=1).first()
+            self.initial["selected"] = (getattr(page, self.association).filter(pk=self.instance.pk).exists()
+                                        if page else self.association == "welcoming")
+
+    @property
+    def association(self):
+        return "welcoming" if isinstance(self.instance, WelcomingSpeech) else "faculties"
+
+
+class HomepageMemberAdmin(admin.ModelAdmin):
+    form = HomepageSelectionForm
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if change and "selected" not in form.changed_data:
+            return
+        page, created = WebsiteContent.objects.select_for_update().get_or_create(pk=1)
+        if created:
+            page.welcoming.set(WelcomingSpeech.objects.all())
+        relation = getattr(page, form.association)
+        if form.cleaned_data["selected"]:
+            relation.add(form.instance)
+        else:
+            relation.remove(form.instance)
+
+
 @admin.register(WelcomingSpeech)
-class WelcomingSpeechesAdmin(admin.ModelAdmin):
+class WelcomingSpeechesAdmin(HomepageMemberAdmin):
     list_display = ('name', 'title', 'display_order', 'is_published')
 
 
@@ -115,7 +150,7 @@ class PhoneNumberAdmin(admin.ModelAdmin):
 
 
 @admin.register(SymposiumFaculty)
-class SymposiumFacultyAdmin(admin.ModelAdmin):
+class SymposiumFacultyAdmin(HomepageMemberAdmin):
     list_display = ("name", "title", "display_order", "is_published")
 
 
@@ -126,37 +161,19 @@ admin.site.register(CartItem)
 
 @admin.register(WebsiteContent)
 class WebsiteContentAdmin(admin.ModelAdmin):
-    def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name == "faculties":
-            kwargs["label"] = "Show on homepage"
-        return super().formfield_for_manytomany(db_field, request, **kwargs)
+    filter_horizontal = ("whatsapp_numbers", "email_contact")
+    fieldsets = tuple((title, {"fields": fields}) for title, fields in CONTENT_GROUPS.values())
 
-    filter_horizontal = ("welcoming", "faculties", "whatsapp_numbers", "email_contact")
-    fieldsets = (
-        ("Hero and About JUMP", {"fields": (
-            "hero_description", "about_intro", "about_heading",
-            "about_left_heading", "about_left_text", "about_right_heading", "about_right_text",
-            "about_image_1", "about_image_2", "about_image_3", "about_image_4", "about_image_5",
-        )}),
-        ("Programme", {"fields": (
-            "symposium_intro", "symposium_details", "flyer_image", "at_a_glance_text",
-            "at_a_glance_image", "workshop_intro", "workshop_details",
-        )}),
-        ("Registration and science", {"fields": (
-            "registration_description", "registration_instructions", "scientific_intro", "scientific_details",
-        )}),
-        ("Visitor information", {"fields": (
-            "venue_name", "venue_address", "venue_image", "venue_maps_url", "venue_booking_url",
-            "booklet_url", "whatsapp_numbers", "email_contact",
-        )}),
-        ("Selections", {"fields": ("welcoming", "faculties"),
-                        "description": "Select homepage speeches and faculty. Only published entries appear."}),
-        ("Homepage visibility", {"fields": (
-            "show_welcoming_speeches", "show_faculty", "show_venue", "show_contacts",
-            "show_sponsors", "show_booklet",
-        )}),
-        ("Countdown", {"fields": ("countdown_mode", "countdown_title", "countdown_target")}),
-    )
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name in CONTENT_LABELS:
+            kwargs["label"] = CONTENT_LABELS[db_field.name]
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if not change:
+            # Without a website record all published speeches are shown.
+            obj.welcoming.set(WelcomingSpeech.objects.all())
 
     def has_add_permission(self, request):
         return super().has_add_permission(request) and not WebsiteContent.objects.exists()

@@ -1,10 +1,11 @@
 """Explicit editing surfaces for existing committee-managed records."""
 from django import forms
+from django.core.validators import FileExtensionValidator
 from django.forms import inlineformset_factory, modelform_factory
 
 from .models import (
-    Seminar, Sponsor, SymposiumFaculty, TicketCategory, WebsiteContent,
-    WelcomingSpeech, WhatsAppNumber, email_contact,
+    ImageForPage, Seminar, Sponsor, SymposiumFaculty, TicketCategory, WebsiteContent,
+    WelcomingSpeech, WhatsAppNumber, email_contact, scicom_rules,
 )
 
 EVENT_TYPES = [(Seminar.SEMINAR, "Symposium"), (Seminar.WORKSHOP, "Workshop")]
@@ -115,6 +116,42 @@ class SpeechForm(forms.ModelForm):
             self.initial.update(name="", title="", speech="")
 
 
+class GuidelineForm(forms.ModelForm):
+    class Meta:
+        model = scicom_rules
+        fields = ("rule_name", "rule_description", "pdf_file")
+        labels = {"rule_name": "Guideline title", "rule_description": "Description",
+                  "pdf_file": "Guideline document or presentation template"}
+        widgets = {"rule_name": forms.TextInput(), "pdf_file": forms.FileInput()}
+        help_texts = {"pdf_file": "PDF, Word or PowerPoint. Leave blank to keep the current file."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.initial.update(rule_name="", rule_description="")
+
+    def clean_pdf_file(self):
+        document = self.cleaned_data["pdf_file"]
+        if "pdf_file" in self.changed_data and document:
+            FileExtensionValidator(["pdf", "doc", "docx", "ppt", "pptx"])(document)
+        return document
+
+
+class CompetitionImageForm(forms.ModelForm):
+    class Meta:
+        model = ImageForPage
+        fields = ("image",)
+        labels = {"image": "Public competition photo or poster"}
+        widgets = {"image": forms.FileInput(attrs={"accept": "image/*"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.category = ImageForPage.SCICOM
+        # Only a replacement should reach ImageForPage.save(), which recompresses the file.
+        self.initial.pop("image", None)
+        self.fields["image"].required = True
+
+
 PhoneForm = modelform_factory(WhatsAppNumber, fields=("name", "number"))
 EmailForm = modelform_factory(email_contact, fields=("name", "email"))
 
@@ -124,9 +161,8 @@ CONTENT_GROUPS = {
     "about": ("About JUMP", ("about_intro", "about_heading", "about_left_heading", "about_left_text",
                              "about_right_heading", "about_right_text", "about_image_1", "about_image_2",
                              "about_image_3", "about_image_4", "about_image_5")),
-    "symposium": ("Symposium", ("symposium_intro", "symposium_details", "flyer_image",
-                                 "at_a_glance_text", "at_a_glance_image")),
-    "workshops": ("Workshops", ("workshop_intro", "workshop_details")),
+    "symposium": ("Symposium", ("symposium_intro",)),
+    "workshops": ("Workshops", ("workshop_intro",)),
     "registration": ("Registration", ("registration_description", "registration_instructions")),
     "science": ("Scientific competition", ("scientific_intro", "scientific_details")),
     "venue": ("Venue", ("venue_name", "venue_address", "venue_image", "venue_maps_url", "venue_booking_url")),
@@ -134,17 +170,48 @@ CONTENT_GROUPS = {
     "countdown": ("Countdown", ("countdown_mode", "countdown_title", "countdown_target")),
     "visibility": ("Homepage visibility", ("show_welcoming_speeches", "show_faculty", "show_venue",
                                            "show_contacts", "show_sponsors")),
-    "people": ("Faculty and welcoming speeches", ("faculties", "welcoming")),
     "contacts": ("Contacts", ("whatsapp_numbers", "email_contact")),
+}
+
+
+CONTENT_LABELS = {
+    "hero_description": "Homepage introduction under the JUMP logo",
+    "about_intro": "About JUMP introduction",
+    "about_heading": "About JUMP editorial heading",
+    "about_left_heading": "First section heading",
+    "about_left_text": "First section text",
+    "about_right_heading": "Second section heading",
+    "about_right_text": "Second section text",
+    **{f"about_image_{i}": f"About JUMP gallery photo {i}" for i in range(1, 6)},
+    "symposium_intro": "Homepage symposium introduction",
+    "workshop_intro": "Homepage workshops introduction",
+    "registration_description": "Registration introduction on the homepage and ticket catalogue",
+    "registration_instructions": "Participant instructions above ticket search",
+    "scientific_intro": "Introduction on the homepage and Scientific Competition page",
+    "scientific_details": "Submission instructions on the public Scientific Competition page",
+    "venue_name": "Venue name on the homepage",
+    "venue_address": "Venue address",
+    "venue_maps_url": "Open map link",
+    "venue_booking_url": "Venue booking link",
+    "venue_image": "Venue photo",
+    "booklet_url": "Event booklet download link",
+    "show_booklet": "Show booklet links in navigation, registration and footer",
+    "countdown_mode": "Homepage countdown below the hero",
+    "countdown_title": "Custom countdown title",
+    "countdown_target": "Custom countdown date and time (WIB)",
+    "show_welcoming_speeches": "Show welcoming speeches on the homepage",
+    "show_faculty": "Show featured faculty on the homepage",
+    "show_venue": "Show venue on the homepage",
+    "show_contacts": "Show contacts on the homepage",
+    "show_sponsors": "Show sponsors on the homepage",
+    "whatsapp_numbers": "WhatsApp contacts on the homepage",
+    "email_contact": "Email contacts on the homepage",
 }
 
 
 def content_form(group):
     return modelform_factory(
-        WebsiteContent, fields=CONTENT_GROUPS[group][1],
-        widgets={"countdown_target": local_datetime(), "faculties": forms.CheckboxSelectMultiple(),
-                 "welcoming": forms.CheckboxSelectMultiple(), "whatsapp_numbers": forms.CheckboxSelectMultiple(),
+        WebsiteContent, fields=CONTENT_GROUPS[group][1], labels=CONTENT_LABELS,
+        widgets={"countdown_target": local_datetime(), "whatsapp_numbers": forms.CheckboxSelectMultiple(),
                  "email_contact": forms.CheckboxSelectMultiple()},
-        labels={"faculties": "Show on homepage", "welcoming": "Homepage welcoming speeches",
-                "email_contact": "Email contacts", "whatsapp_numbers": "WhatsApp contacts"},
     )

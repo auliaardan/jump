@@ -113,11 +113,16 @@ class SciComSettings(models.Model):
 
 
 @receiver(post_delete, sender=scicom_rules)
-def delete_pdf_file(sender, instance, **kwargs):
-    if instance.pdf_file:
-        # Check if the file exists
-        if os.path.isfile(instance.pdf_file.path):
-            os.remove(instance.pdf_file.path)
+def delete_pdf_file(sender, instance, using, **kwargs):
+    document = instance.pdf_file
+    if not document:
+        return
+
+    def delete_if_unused():
+        if not sender.objects.using(using).filter(pdf_file=document.name).exists():
+            document.storage.delete(document.name)
+
+    transaction.on_commit(delete_if_unused, using=using)
 
 
 class qrcode(models.Model):

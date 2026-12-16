@@ -1,5 +1,6 @@
 from datetime import timedelta
 from io import BytesIO
+from tempfile import TemporaryDirectory
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
@@ -9,8 +10,8 @@ from PIL import Image
 
 from .committee_forms import CONTENT_GROUPS
 from .models import (
-    Order, OrderItem, PaymentProof, Seminar, Sponsor, SymposiumFaculty, TicketCategory,
-    WebsiteContent, WelcomingSpeech,
+    ImageForPage, Order, OrderItem, PaymentProof, Seminar, Sponsor, SymposiumFaculty, TicketCategory,
+    WebsiteContent, WelcomingSpeech, scicom_rules,
 )
 from .tests import participant
 
@@ -43,6 +44,8 @@ class CommitteeTests(TestCase):
     def test_staff_only_and_csrf(self):
         paths = [reverse(name) for name in ("committee_orders", "committee_capacity", "committee_exports")]
         paths += [manage(section, "new") for section in ("faculty", "speeches", "programme", "sponsors", "emails", "phones")]
+        for section in ("guidelines", "gallery"):
+            paths.extend([manage(section), manage(section, "new"), manage(section, 1)])
         paths += [self.website + "?edit=hero", manage("programme", self.event.pk)]
         self.client.logout()
         for viewer in (None, self.user):
@@ -189,7 +192,123 @@ class CommitteeTests(TestCase):
         page = WebsiteContent.objects.get()
         self.assertEqual(page.faculties.get(), SymposiumFaculty.objects.get())
         self.assertEqual(page.welcoming.get(), WelcomingSpeech.objects.get())
-        self.client.post(self.website + "?edit=people", {"faculties": page.faculties.get().pk})
+        speech = page.welcoming.get()
+        self.assertRedirects(self.client.post(manage("speeches", speech.pk), {
+            "name": speech.name, "title": speech.title, "quote": speech.quote, "speech": speech.speech,
+            "display_order": 1, "is_published": "on",
+        }), manage("speeches"))
         self.assertNotContains(self.client.get("/"), "Our quote")
         self.assertContains(self.client.get("/"), "Academic topic")
         self.assertContains(self.client.get(manage("faculty", "new")), "Show on homepage")
+
+    def test_retired_fields_are_preserved(self):
+        page = WebsiteContent.objects.create(symposium_details="Legacy text", flyer_image="legacy.jpg",
+                                             workshop_details="Archived workshop")
+        self.assertEqual(self.client.get(self.website + "?edit=people").status_code, 404)
+        self.client.post(self.website + "?edit=symposium", {
+            "symposium_intro": "Current intro", "symposium_details": "", "flyer_image-clear": "on",
+        })
+        self.client.post(self.website + "?edit=workshops", {"workshop_intro": "Workshop intro"})
+        page.refresh_from_db()
+        self.assertEqual(page.symposium_details, "Legacy text")
+        self.assertEqual(page.flyer_image.name, "legacy.jpg")
+        self.assertEqual(page.workshop_details, "Archived workshop")
+        self.assertContains(self.client.get("/"), "Current intro")
+
+    def test_admin_individual_homepage_selection(self):
+        self.staff.is_superuser = True
+        self.staff.save()
+        for model, relation, data in (
+            (SymposiumFaculty, "faculties", {"name": "Faculty member"}),
+            (WelcomingSpeech, "welcoming", {"name": "Chair", "title": "Chairperson", "speech": "Address"}),
+        ):
+            record = model.objects.create(**data, is_published=True, image="portrait.jpg")
+            url = reverse(f"admin:tickets_{model._meta.model_name}_change", args=[record.pk])
+            self.assertContains(self.client.get(url), "Show on homepage")
+            for selected in (True, False):
+                payload = {**data, "display_order": 1, "is_published": "on"}
+                if selected:
+                    payload["selected"] = "on"
+                self.assertEqual(self.client.post(url, payload).status_code, 302)
+                self.assertEqual(getattr(WebsiteContent.objects.get(), relation).filter(pk=record.pk).exists(), selected)
+
+
+class CompetitionContentTests(TestCase):
+    def setUp(self):
+        self.client.force_login(participant("editor", staff=True))
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        media = self.settings(MEDIA_ROOT=folder.name)
+        media.enable()
+        self.addCleanup(media.disable)
+
+    def test_dashboard_and_shared_document_lifecycle(self):
+        dashboard = self.client.get(reverse("scicom_dashboard"))
+        for section in ("guidelines", "gallery"):
+            self.assertContains(dashboard, manage(section))
+        data = {"rule_name": "Instructions", "rule_description": "First edition"}
+        self.assertRedirects(self.client.post(manage("guidelines", "new"), {
+            **data, "pdf_file": SimpleUploadedFile("rules.pdf", b"%PDF-1.4"),
+        }), manage("guidelines"))
+        rule = scicom_rules.objects.get()
+        original = rule.pdf_file
+        url = manage("guidelines", rule.pk)
+        for path in (url, manage("guidelines")):
+            page = self.client.get(path)
+            self.assertContains(page, 'href="' + original.url + '"')
+            self.assertContains(page, "rules.pdf")
+        data.update(rule_name="Presentation template", rule_description="Updated instructions")
+        self.assertRedirects(self.client.post(url, data), manage("guidelines"))
+        rule.refresh_from_db()
+        self.assertEqual(rule.pdf_file.name, original.name)
+        invalid = self.client.post(url, {**data, "pdf_file": SimpleUploadedFile("bad.html", b"bad")})
+        self.assertContains(invalid, "errorlist")
+        self.assertRedirects(self.client.post(url, {
+            **data, "pdf_file": SimpleUploadedFile("slides.pptx", b"PK\x03\x04slides"),
+        }), manage("guidelines"))
+        rule.refresh_from_db()
+        self.assertTrue(original.storage.exists(original.name))
+        self.assertTrue(rule.pdf_file.name.endswith("slides.pptx"))
+        for route in ("scicom_page", "participant_guidelines"):
+            page = self.client.get(reverse(route))
+            for value in (*data.values(), rule.pdf_file.url):
+                self.assertContains(page, value)
+            self.assertNotContains(page, original.url)
+        self.assertContains(self.client.get(manage("guidelines")), "Confirm removal")
+        self.assertEqual(self.client.post(url, {"confirm_remove": "wrong"}).status_code, 404)
+        self.assertTrue(scicom_rules.objects.filter(pk=rule.pk).exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertRedirects(self.client.post(url, {"confirm_remove": rule.pk}), manage("guidelines"))
+        self.assertFalse(rule.pdf_file.storage.exists(rule.pdf_file.name))
+        for route in ("scicom_page", "participant_guidelines"):
+            self.assertNotContains(self.client.get(reverse(route)), "Updated instructions")
+
+    def test_removal_keeps_shared_file(self):
+        first = scicom_rules.objects.create(rule_name="First", pdf_file=SimpleUploadedFile("shared.pdf", b"PDF"))
+        second = scicom_rules.objects.create(rule_name="Second", pdf_file=first.pdf_file.name)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(manage("guidelines", first.pk), {"confirm_remove": first.pk})
+        self.assertEqual(scicom_rules.objects.get(), second)
+        self.assertTrue(second.pdf_file.storage.exists(second.pdf_file.name))
+
+    def test_gallery_scope_and_public_only_rendering(self):
+        other = ImageForPage.objects.create(category=ImageForPage.WORKSHOP, image=photo("workshop.jpg"))
+        self.assertNotContains(self.client.get(manage("gallery")), other.image.url)
+        url = manage("gallery", other.pk)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        for payload in ({"image": photo()}, {"confirm_remove": other.pk}):
+            self.assertEqual(self.client.post(url, payload).status_code, 404)
+        new = manage("gallery", "new")
+        self.assertContains(self.client.post(new, {"image": SimpleUploadedFile("bad.jpg", b"bad")}), "errorlist")
+        self.assertRedirects(self.client.post(new, {"image": photo(), "category": "Workshop"}), manage("gallery"))
+        poster = ImageForPage.objects.get(category=ImageForPage.SCICOM)
+        url = manage("gallery", poster.pk)
+        self.assertContains(self.client.post(url, {}), "errorlist")
+        self.assertRedirects(self.client.post(url, {"image": photo("updated.jpg")}), manage("gallery"))
+        poster.refresh_from_db()
+        self.assertTrue(poster.image.name.endswith("updated.jpg"))
+        self.assertContains(self.client.get(reverse("scicom_page")), poster.image.url)
+        self.assertNotContains(self.client.get(reverse("participant_guidelines")), poster.image.url)
+        self.assertRedirects(self.client.post(url, {"confirm_remove": poster.pk}), manage("gallery"))
+        self.assertEqual(ImageForPage.objects.get(), other)
+        self.assertNotContains(self.client.get(reverse("scicom_page")), poster.image.url)

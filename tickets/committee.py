@@ -8,12 +8,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from .committee_forms import (
-    CONTENT_GROUPS, TIERS, CategoryForms, EmailForm, EventForm, FacultyForm,
-    PhoneForm, SpeechForm, SponsorForm, content_form,
+    CONTENT_GROUPS, TIERS, CategoryForms, CompetitionImageForm, EmailForm, EventForm, FacultyForm,
+    GuidelineForm, PhoneForm, SpeechForm, SponsorForm, content_form,
 )
-from .models import Seminar, TicketCategory, WebsiteContent, WelcomingSpeech
+from .models import ImageForPage, Seminar, TicketCategory, WebsiteContent, WelcomingSpeech
 
+SCIENCE_SECTIONS = {
+    "guidelines": ("Submission guidelines", "guideline", GuidelineForm),
+    "gallery": ("Scientific competition gallery", "image", CompetitionImageForm),
+}
 SECTIONS = {
+    **SCIENCE_SECTIONS,
     "programme": ("Programme management", "event", EventForm),
     "sponsors": ("Sponsors", "sponsor", SponsorForm),
     "faculty": ("Faculty", "faculty member", FacultyForm),
@@ -53,11 +58,8 @@ def website(request):
         title, _ = CONTENT_GROUPS[group]
         with transaction.atomic():
             page = current_content(lock=request.method == "POST")
-            initial = {}
-            if page._state.adding and group == "people":
-                initial["welcoming"] = list(WelcomingSpeech.objects.values_list("pk", flat=True))
             form = content_form(group)(request.POST if request.method == "POST" else None,
-                                       request.FILES or None, instance=page, initial=initial)
+                                       request.FILES or None, instance=page)
             if form.is_valid():
                 form.save(commit=False)
                 save_content(page)
@@ -75,6 +77,9 @@ def manage(request, section):
         raise Http404
     heading, noun, form_class = SECTIONS[section]
     model = form_class._meta.model
+    rows = model.objects.all()
+    if section == "gallery":
+        rows = rows.filter(category=ImageForPage.SCICOM)
     association = ASSOCIATIONS.get(section)
     context = {"heading": heading, "noun": noun, "section": section, "tiers": TIERS,
                "association": association}
@@ -85,15 +90,23 @@ def manage(request, section):
             raise Http404
         with transaction.atomic():
             data = request.POST if request.method == "POST" else None
-            rows = model.objects.select_for_update() if data is not None else model.objects.all()
-            instance = model() if creating else get_object_or_404(rows, pk=edit)
+            editable = rows.select_for_update() if data is not None else rows
+            instance = model() if creating else get_object_or_404(editable, pk=edit)
+            if data is not None and "confirm_remove" in data:
+                if creating or section not in SCIENCE_SECTIONS or data["confirm_remove"] != str(instance.pk):
+                    raise Http404
+                instance.delete()
+                messages.success(request, f"{noun.capitalize()} removed.")
+                return redirect("committee_manage", section=section)
             if data is not None and "publication" in data:
-                if creating or section in ("phones", "emails") or data["publication"] not in ("publish", "unpublish"):
+                if creating or not hasattr(instance, "is_published") or data["publication"] not in ("publish", "unpublish"):
                     raise Http404
                 model.objects.filter(pk=instance.pk).update(is_published=data["publication"] == "publish")
                 messages.success(request, "Publication status updated.")
                 return redirect("committee_manage", section=section)
 
+            if section in SCIENCE_SECTIONS:
+                context["current_file"] = instance.pdf_file if section == "guidelines" else instance.image
             form = form_class(data, request.FILES or None, instance=instance)
             if creating and section in ("phones", "emails"):
                 form.initial.update({field: "" for field in form.fields})
@@ -135,6 +148,8 @@ def manage(request, section):
             context.update(form=form, categories=categories,
                            editor_title=("Add " if creating else "Edit ") + noun)
 
+    if section in SCIENCE_SECTIONS:
+        return render(request, "committee/science.html", {**context, "records": rows.order_by("pk")})
     if section == "programme":
         records = Seminar.objects.order_by("display_order", "date", "pk").prefetch_related(
             Prefetch("ticket_categories", queryset=TicketCategory.objects.order_by("display_order", "pk"))

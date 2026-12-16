@@ -1,0 +1,58 @@
+{% extends "committee/base.html" %}
+{% load committee custom_filters %}
+{% block subtitle %}{% if section == "guidelines" %}Shown on the public competition page and in participant Guidelines.{% else %}Photos and posters appear only on the public competition page.{% endif %}{% endblock %}
+{% block content %}
+<section class="panel" data-table>
+  <div class="panelhead">
+    <a href="{% url 'scicom_dashboard' %}">← Scientific competition</a>
+    <a class="button primary" href="?edit=new">Add {{ noun }} +</a>
+  </div>
+  <div class="controls">
+    <input type="search" placeholder="Search {{ noun }}s" aria-label="Search {{ noun }}s">
+  </div>
+  <div class="scroll"><table>
+    <thead><tr>
+      {% if section == "guidelines" %}<th>Guideline</th><th>Document</th>{% else %}<th>Image</th>{% endif %}
+      <th data-fixed>Actions</th>
+    </tr></thead>
+    <tbody>
+      {% for row in records %}
+      <tr>
+        {% if section == "guidelines" %}
+          <td><strong>{{ row.rule_name }}</strong><div class="event">{{ row.rule_description|editorial_text|linebreaksbr }}</div></td>
+          <td>{% if row.pdf_file %}<a href="{{ row.pdf_file.url }}" target="_blank" rel="noopener">{{ row.pdf_file.name|filename }} ↗</a>{% else %}No document{% endif %}</td>
+        {% else %}
+          <td>{% if row.image %}
+            <a class="asset" href="{{ row.image.url }}" target="_blank" rel="noopener">
+              <img class="thumb" loading="lazy" src="{{ row.image.url }}" alt="">{{ row.image.name|filename }} ↗
+            </a>
+          {% else %}Missing image #{{ row.pk }}{% endif %}</td>
+        {% endif %}
+        <td>
+          <div class="editactions">
+            <a class="button" href="?edit={{ row.pk }}">Edit</a>
+            <button type="button" data-open="remove-{{ row.pk }}">Remove</button>
+          </div>
+          <dialog id="remove-{{ row.pk }}" aria-labelledby="confirm-{{ row.pk }}">
+            <h2 id="confirm-{{ row.pk }}">Remove {{ noun }}?</h2>
+            {% if section == "guidelines" %}
+              <p>Remove “{{ row.rule_name }}” from the public and participant pages?</p>
+              {% if row.pdf_file %}<p>{{ row.pdf_file.name|filename }} will be deleted unless another guideline uses it.</p>{% endif %}
+            {% else %}
+              <p>Remove {{ row.image.name|default:"this image"|filename }} from the public competition gallery?</p>
+            {% endif %}
+            <form method="post" action="?edit={{ row.pk }}" class="actions">
+              {% csrf_token %}
+              <button type="button" data-close autofocus>Cancel</button>
+              <button class="primary" name="confirm_remove" value="{{ row.pk }}">Confirm removal</button>
+            </form>
+          </dialog>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "committee/pager.html" with noun=heading %}
+</section>
+{% include "committee/editor.html" %}
+{% endblock %}

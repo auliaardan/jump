@@ -4,6 +4,15 @@
 {% block subtitle %}Submissions and presentation materials{% endblock %}
 {% block content %}
 <section class="panel">
+  <div class="panelhead">
+    <h2>Competition content</h2>
+    <div class="editactions">
+      <a class="button" href="{% url 'committee_manage' 'guidelines' %}">Guidelines</a>
+      <a class="button" href="{% url 'committee_manage' 'gallery' %}">Gallery</a>
+    </div>
+  </div>
+</section>
+<section class="panel">
   <div class="panelhead"><h2>Submission settings</h2><span class="tag">Asia/Jakarta · WIB</span></div>
   <form method="post" action="{% url 'update_scicom_deadlines' %}">
     {% csrf_token %}

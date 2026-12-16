@@ -44,7 +44,9 @@ class WebsiteContentTests(TestCase):
         self.assertFalse(config.has_add_permission(request))
         self.assertFalse(config.has_delete_permission(request, page))
         fields = config.get_form(request, page).base_fields
-        self.assertEqual(set(fields), {f.name for f in WebsiteContent._meta.get_fields() if f.editable})
+        hidden = {"symposium_details", "flyer_image", "at_a_glance_text", "at_a_glance_image",
+                  "workshop_details", "welcoming", "faculties"}
+        self.assertEqual(set(fields), {f.name for f in WebsiteContent._meta.get_fields() if f.editable} - hidden)
         for name in fields:
             self.assertFalse(any(token in name for token in (
                 "brand", "logo", "year", "tagline", "event_name", "artwork", "layout",

@@ -1,7 +1,10 @@
+from os.path import basename
+
 from django import template
 from django.urls import reverse
 
 register = template.Library()
+register.filter("filename", basename)
 
 
 @register.simple_tag
@@ -12,6 +15,8 @@ def committee_links(request):
     section = request.resolver_match.kwargs.get("section")
     if current == "committee_manage":
         current = "committee_website" if section in ("phones", "emails") else section
+        if section in ("guidelines", "gallery"):
+            current = "scicom_dashboard"
     routes = [
         ("Overview", "admin_dashboard"),
         ("Orders & verification", "committee_orders"),
