@@ -79,6 +79,7 @@ class ParticipantPageTests(TestCase):
         item = OrderItem.objects.create(order=order, ticket_category=self.category, price=self.category.price)
         ticket = Ticket.objects.create(order=order, order_item=item, qr_image="tickets/qr/example.png")
         url = ticket.get_absolute_url()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}", fetch_redirect_response=False)
         self.client.force_login(participant("other"))
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertNotContains(self.client.get(reverse("my_tickets")), url)

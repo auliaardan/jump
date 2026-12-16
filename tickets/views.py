@@ -1068,8 +1068,11 @@ def confirm_order_view(request, order_id):
     return redirect("admin_dashboard")
 
 
+@login_required
 def ticket_booked_detail(request, ticket_id):
-    tickets = Ticket.objects.all() if request.user.is_staff else Ticket.objects.filter(order__user=request.user)
+    # Emailed links and QR codes open this page, often on a signed-out device.
+    staff = request.user.is_active and request.user.is_staff
+    tickets = Ticket.objects.all() if staff else Ticket.objects.filter(order__user=request.user)
     ticket = get_object_or_404(tickets, id=ticket_id)
 
     return render(request, "tickets/ticket_booked_detail.html", {
