@@ -1,0 +1,20 @@
+{% extends "committee/base.html" %}
+{% block subtitle %}Manage public pages and homepage sections{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panelhead"><h2>Website sections</h2><span class="tag">Asia/Jakarta · WIB</span></div>
+  {% for key, group in groups.items %}
+    <div class="line">
+      <strong>{{ group.0 }}</strong>
+      <div class="editactions">
+        {% if key == 'contacts' %}
+          <a class="button" href="{% url 'committee_manage' 'phones' %}">WhatsApp numbers</a>
+          <a class="button" href="{% url 'committee_manage' 'emails' %}">Email addresses</a>
+        {% endif %}
+        <a class="button" href="?edit={{ key }}" aria-label="Edit {{ group.0 }}">Edit</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% include "committee/editor.html" %}
+{% endblock %}

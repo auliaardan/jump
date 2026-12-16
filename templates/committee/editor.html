@@ -1,0 +1,39 @@
+{% if form %}
+<dialog id="editor" aria-labelledby="editor-title">
+  <div class="eyebrow">{{ heading }}</div>
+  <h2 id="editor-title">{{ editor_title }}</h2>
+  {% if group == 'countdown' %}
+    <p class="notice">Automatic follows the first published symposium by display order, date and ID. Custom requires a target in Jakarta time. Hidden leaves the calendar available.</p>
+  {% elif group == 'people' %}
+    <p class="notice">Only published entries are displayed. Homepage visibility controls still apply.</p>
+  {% elif section == 'programme' %}
+    <p class="notice">Publication and registration dates do not restrict bookings.</p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "committee/fields.html" %}
+    {% if association %}
+      <label class="checklabel"><input name="selected" type="checkbox" {% if selected %}checked{% endif %}>
+        {% if section == "speeches" %}Select for homepage{% elif section == "faculty" %}Include in faculty directory{% else %}Include in website contacts{% endif %}
+      </label>
+    {% endif %}
+    {% if section == "programme" %}
+      <div class="panelhead"><h3>Ticket categories</h3><button type="button" id="add-category">+ Add category</button></div>
+      {{ categories.management_form }}
+      {{ categories.non_form_errors }}
+      <div id="category-rows">
+        {% for category in categories %}{% include 'committee/category.html' %}{% endfor %}
+      </div>
+      <template id="category-template">{% include 'committee/category.html' with category=categories.empty_form %}</template>
+      <p class="topnote">Capacity includes bookings and reservations. Existing order prices are retained.</p>
+    {% endif %}
+    {% if form.errors or categories.total_error_count %}
+      <div class="error" role="alert">Check the highlighted fields and reselect any new files before saving.</div>
+    {% endif %}
+    <div class="actions">
+      <button class="primary">Save {{ noun }}</button>
+      <a class="button" href="{{ request.path }}">Close</a>
+    </div>
+  </form>
+</dialog>
+{% endif %}

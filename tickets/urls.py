@@ -2,7 +2,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
 
-from . import views
+from . import committee, views
 from .views import SeminarDetailView, CartDetailView, RemoveFromCartView, AddToCartView, about_us_view, SeminarsView, \
     WorkshopView, CheckoutView, apply_discount, cart_item_count, ScicomView, baseView, SponsorsView, create_submission, \
     scicom_dashboard, export_scicom_submissions_excel, submit_accepted_abstract, accepted_submissions_dashboard, \
@@ -29,6 +29,8 @@ urlpatterns = [
                   path('checkout/', CheckoutView.as_view(), name='checkout'),
                   path('apply_discount/', apply_discount, name='apply_discount'),
                   path('order_confirmed/', views.order_confirmed, name='order_confirmed'),
+                  path('staff/website/', committee.website, name='committee_website'),
+                  path('staff/manage/<slug:section>/', committee.manage, name='committee_manage'),
                   path('staff/orders/', views.admin_dashboard, {'section': 'orders'}, name='committee_orders'),
                   path('staff/capacity/', views.admin_dashboard, {'section': 'capacity'}, name='committee_capacity'),
                   path('staff/exports/', views.admin_dashboard, {'section': 'exports'}, name='committee_exports'),

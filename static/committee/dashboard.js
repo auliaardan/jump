@@ -66,3 +66,34 @@ for (const panel of document.querySelectorAll('[data-table]')) {
   }
   render();
 }
+
+const editor = document.querySelector('#editor');
+if (editor) {
+  editor.addEventListener('cancel', () => location.assign(location.pathname));
+  editor.showModal();
+  editor.querySelector('.errorlist')?.scrollIntoView({block: 'center'});
+}
+
+const addCategory = document.querySelector('#add-category');
+if (addCategory) {
+  const rows = document.querySelector('#category-rows');
+  const total = document.querySelector('#id_categories-TOTAL_FORMS');
+  const template = document.querySelector('#category-template');
+  addCategory.onclick = () => {
+    rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__prefix__', total.value));
+    total.value = rows.children.length;
+    rows.lastElementChild.querySelector('input[type=text]').focus();
+  };
+  rows.onclick = event => {
+    if (!event.target.matches('[data-discard]')) return;
+    event.target.closest('.catrow').remove();
+    Array.from(rows.children).forEach((row, index) => {
+      for (const field of row.querySelectorAll('input')) {
+        for (const key of ['name', 'id']) {
+          field[key] = field[key].replace(/categories-\d+-/, 'categories-' + index + '-');
+        }
+      }
+    });
+    total.value = rows.children.length;
+  };
+}

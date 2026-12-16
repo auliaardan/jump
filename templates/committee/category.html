@@ -1,0 +1,13 @@
+<div class="catrow">
+  {% for hidden in category.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+  {% for field in category.visible_fields %}
+    <label {% if field.name == 'is_published' %}class="checklabel"{% endif %}>
+      {{ field.label }} {{ field }} {{ field.errors }}
+    </label>
+  {% endfor %}
+  <div class="countline">
+    {{ category.non_field_errors }}
+    {{ category.instance.booked_seats }} booked · {{ category.instance.reserved_seats }} reserved
+    {% if not category.instance.pk %}<button type="button" data-discard>Discard new row</button>{% endif %}
+  </div>
+</div>

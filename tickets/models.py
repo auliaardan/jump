@@ -442,8 +442,9 @@ class Seminar(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        uploaded = self.image and not self.image._committed
         super().save(*args, **kwargs)
-        if self.image:
+        if uploaded:
             self.compress_image()
 
     def compress_image(self):

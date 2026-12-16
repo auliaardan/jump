@@ -1,0 +1,97 @@
+{% extends "committee/base.html" %}
+{% load custom_filters %}
+{% block content %}
+<section class="panel" data-table>
+  <div class="panelhead">
+    <div>
+      {% if section == 'programme' %}
+        <h2>Symposium &amp; workshops</h2><p class="muted">Manage programme, prices, poster and category-specific capacity.</p>
+      {% elif section == 'sponsors' %}
+        <h2>Sponsor directory</h2><p class="muted">Manage existing Platinum, Gold and Silver tiers.</p>
+      {% elif section == 'emails' or section == 'phones' %}
+        <a href="{% url 'committee_website' %}">← Website content</a>
+      {% else %}
+        <h2>{{ heading }}</h2><p class="muted">Edit profiles, publication and website selection.</p>
+      {% endif %}
+    </div>
+    <a class="button primary" href="?edit=new">Add {{ noun }} +</a>
+  </div>
+  {% if section == 'programme' %}
+    <p class="notice">Publication and registration dates are editorial settings. They do not restrict bookings. The automatic countdown uses published symposia.</p>
+  {% elif section == 'sponsors' %}
+    <p class="notice">Unpublished sponsors and empty tiers are omitted from public listings.</p>
+  {% elif section == 'speeches' %}
+    <p class="notice">The homepage uses selected, published addresses. About JUMP shows all published addresses.</p>
+  {% endif %}
+  <div class="controls">
+    <input type="search" placeholder="Search {{ heading|lower }}" aria-label="Search {{ heading|lower }}">
+    {% if section == 'programme' %}{% include "committee/type_filter.html" %}
+    {% elif section == 'sponsors' %}
+      <select data-key="type" aria-label="Sponsor tier"><option value="">All tiers</option>
+        {% for value, label in tiers %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    {% endif %}
+    {% if section != 'phones' and section != 'emails' %}
+      <select data-key="state" aria-label="Publication"><option value="">All publication states</option><option>Published</option><option>Unpublished</option></select>
+    {% endif %}
+  </div>
+  <div class="scroll"><table>
+    <thead><tr>
+      {% if section == 'programme' %}<th>Programme</th><th>Type</th><th>Ticket categories</th><th>Remaining</th>
+      {% elif section == 'sponsors' %}<th>Sponsor</th><th>Tier</th><th>Media</th>
+      {% else %}<th>Name</th><th>Details</th><th>Selected</th>{% endif %}
+      {% if section != 'phones' and section != 'emails' %}<th>Publication</th>{% endif %}
+      <th data-fixed>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for row in records %}
+      <tr data-state="{{ row.is_published|yesno:'Published,Unpublished' }}" data-type="{{ row.category }}">
+        <td><div class="asset">
+          {% if row.image %}<img class="thumb" loading="lazy" src="{{ row.image.url }}" alt="">{% endif %}
+          <div>
+            {% if section == 'programme' %}
+              <strong>{{ row.display_title }}</strong>
+              {% if row.display_title != row.title %}<div class="event">{{ row.title }}</div>{% endif %}
+              {% if row.subtitle %}<div class="event">{{ row.subtitle }}</div>{% endif %}
+              <div class="muted">{{ row.date|date:"d M Y H:i" }} WIB</div>
+            {% else %}<strong>{{ row.name }}</strong>{% endif %}
+            {% if section != 'phones' and section != 'emails' %}<small>Order {{ row.display_order }}</small>{% endif %}
+          </div>
+        </div></td>
+        {% if section == 'programme' %}
+          <td>{{ row.get_category_display }}</td>
+          <td>{% for category in row.ticket_categories.all %}
+            <div>{{ category.name }} · {{ category.price|idr_format }}{% if not category.is_published %} <small>Unpublished</small>{% endif %}</div>
+          {% empty %}None{% endfor %}</td>
+          <td>{{ row.total_remaining_seats }}</td>
+        {% elif section == 'sponsors' %}
+          <td>{{ row.tier }}</td>
+          <td>{% if row.image %}<a href="{{ row.image.url }}">Logo</a>{% endif %}
+            {% if row.banner %}<a href="{{ row.banner.url }}">Banner</a>{% endif %}
+            {% if row.youtube_video_id %}<a href="https://www.youtube.com/watch?v={{ row.youtube_video_id|urlencode:'' }}" target="_blank" rel="noopener">Video</a>{% endif %}
+          </td>
+        {% else %}
+          <td>{{ row.title }} {{ row.email }} {{ row.number }}
+            <div class="event">{{ row.institution }} {{ row.role }} {{ row.category }} {{ row.scientific_category }} {{ row.topic }}</div>
+          </td>
+          <td>{% if row.pk in selection %}Yes{% else %}No{% endif %}</td>
+        {% endif %}
+        {% if section != 'phones' and section != 'emails' %}
+          <td><span class="tag{% if row.is_published %} paid{% endif %}">{{ row.is_published|yesno:"Published,Unpublished" }}</span></td>
+        {% endif %}
+        <td><div class="editactions">
+          <a class="button" href="?edit={{ row.pk }}">Edit</a>
+          {% if section != 'phones' and section != 'emails' %}
+            <form method="post" action="?edit={{ row.pk }}">{% csrf_token %}
+              <button name="publication" value="{{ row.is_published|yesno:'unpublish,publish' }}">{{ row.is_published|yesno:"Unpublish,Publish" }}</button>
+            </form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "committee/pager.html" with noun="records" %}
+</section>
+{% include "committee/editor.html" %}
+{% endblock %}
