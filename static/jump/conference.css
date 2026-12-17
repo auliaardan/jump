@@ -1536,7 +1536,7 @@ h3 {
 }
 .welcome-portrait {
   flex: none;
-  width: 21%;
+  width: 30%;
   aspect-ratio: 3/4;
   object-fit: cover;
   object-position: center 25%;
