@@ -198,6 +198,7 @@ dialog p {
   margin: 16px 0 32px;
   text-wrap: balance;
 }
+.portal .sheet h2,
 .portal h3,
 .info-card h3 {
   font-size: clamp(22px, 2.4vw, 31px);
@@ -500,8 +501,9 @@ dialog p {
 
 /* Editorial sections and shared navigation */
 :focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid #e77917;
   outline-offset: 4px;
+  box-shadow: 0 0 0 4px white;
 }
 .navlinks a[aria-current="page"] {
   color: var(--gold);
@@ -634,7 +636,7 @@ dialog p {
   padding-right: 22px;
   font-size: 14px;
 }
-.participant-nav summary {
+.participant-nav details[open] summary {
   display: none;
   cursor: pointer;
   font-weight: 600;
@@ -709,7 +711,7 @@ dialog p {
     background: #ffffffc7;
     border-radius: 12px;
   }
-  .participant-nav summary {
+  .participant-nav summary, .participant-nav details[open] summary {
     display: list-item;
     padding: 14px 18px;
     color: #164745;
@@ -800,4 +802,14 @@ dialog p {
   .about-story, .science-layout { grid-template-columns: minmax(0, 1fr); }
   .about-photos { grid-auto-rows: clamp(90px, 24vw, 185px); }
   .science-posters { margin-top: 0; }
+}
+
+.hero-logo img, .foot-logo { height: auto; }
+.sr-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

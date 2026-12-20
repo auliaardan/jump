@@ -3,13 +3,16 @@ from django.conf.urls.static import static
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import committee, views
+from . import committee, public_pages, views
 from .views import SeminarDetailView, CartDetailView, RemoveFromCartView, AddToCartView, SeminarsView, \
     WorkshopView, CheckoutView, apply_discount, cart_item_count, ScicomView, baseView, SponsorsView, create_submission, \
     scicom_dashboard, export_scicom_submissions_excel, submit_accepted_abstract, accepted_submissions_dashboard, \
     toggle_scicom_submission_mode, update_scicom_deadlines
 
 urlpatterns = [
+                  path("privacy/", public_pages.privacy, name="privacy"),
+                  path("sitemap.xml", public_pages.sitemap, name="sitemap"),
+                  path("robots.txt", public_pages.robots, name="robots"),
                   path('', baseView.as_view(), name='seminar_list'),
                   path('faculties/', views.FacultyView.as_view(), name='faculties'),
                   path('registration/guidelines/', ScicomView.as_view(template_name='jump/guidelines.html'),

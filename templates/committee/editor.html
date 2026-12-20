@@ -6,7 +6,7 @@
   {% if group == 'countdown' %}
     <p class="notice">Automatic follows the first published symposium by display order, date and ID. Custom requires a target in Jakarta time. Hidden leaves the calendar available.</p>
   {% elif section == 'programme' %}
-    <p class="notice">Publication and registration dates do not restrict bookings.</p>
+    <p class="notice">Publish both the event and its ticket categories to enable registration. Opening is inclusive and closing is exclusive (WIB). Blank dates allow bookings through the last event day.</p>
   {% endif %}
   {% if current_file %}
     <p>Current file <a href="{{ current_file.url }}" target="_blank" rel="noopener">{{ current_file.name|filename }} ↗</a></p>

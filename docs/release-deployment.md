@@ -22,6 +22,12 @@ without the organiser's release approval.
 Not verified: the production database version, SQL mode and applied migrations,
 real SMTP delivery, Apache rules and behaviour under concurrent load.
 
+## Publication and invoice update
+
+Migration 0011 adds the invoice instruction snapshot. It was tested separately on SQLite. Rehearse on the hosting database engine before release. Verify the current PaymentMethod before migrating as existing invoices retain that text. Check programme and category publication flags in Programme management. Entries created as drafts after migration 0004 will now be hidden. Verify the registration dates in WIB and the scientific deadlines in the separate scientific settings.
+
+Confirm SITE_DOMAIN is the public host without a scheme or path. After collectstatic and restart, verify /robots.txt, /sitemap.xml, the new icons, public contact details on /privacy/ and the canonical domain. Confirm the privacy notice with the organiser, including retention requirements and a monitored contact channel. Purge any full-page caches of old programme listings.
+
 ## Pre-deployment
 
 1. Schedule a short quiet window and announce it. Registrations made after the
@@ -63,7 +69,7 @@ real SMTP delivery, Apache rules and behaviour under concurrent load.
 8. Run the checks and the migrations:
 
        python manage.py check --deploy
-       python manage.py migrate --plan      # expect tickets 0003 … 0010 only
+       python manage.py migrate --plan      # expect through tickets 0011, depending on starting state
        python manage.py migrate
        python manage.py collectstatic --noinput
        touch tmp/restart.txt               # Passenger restart

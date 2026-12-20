@@ -812,7 +812,7 @@ h3 {
   background: radial-gradient(ellipse at top left, #7b431b30, transparent 65%), #142226;
   box-shadow: 0 16px 36px #0005;
 }
-.countdown h3 {
+.countdown h2 {
   font-size: clamp(1.15rem, 2vw, 1.5rem);
   margin: 7px 0;
   overflow-wrap: anywhere;
@@ -960,7 +960,7 @@ h3 {
   margin-bottom: 20px;
   filter: drop-shadow(0 3px 6px #0008);
 }
-.foot-grid h3 {
+.foot-grid h2 {
   font-size: 15px;
   margin: 0 0 16px;
 }

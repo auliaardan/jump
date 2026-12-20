@@ -24,7 +24,7 @@ class RegistrationBoundaryTests(TestCase):
             title="Test Symposium", date=start, end_date=end, registration_opens_at=start,
             registration_closes_at=end, is_published=True,
         )
-        category = TicketCategory.objects.create(seminar=event, available_seats=5)
+        category = TicketCategory.objects.create(seminar=event, available_seats=5, is_published=True)
         # Ensure the SQL remains safe on MySQL without populated time zone tables.
         self.assertNotIn("CONVERT_TZ", str(upcoming_events().query))
         for now, finish, begins, eligible in (
@@ -43,6 +43,7 @@ class RegistrationBoundaryTests(TestCase):
                 self.assertEqual(event.title in catalogue.content.decode(), eligible)
                 self.assertEqual(detail.context["past"], not eligible)
                 result = self.client.post(reverse("add_to_cart", args=[event.pk]), {"ticket_category_id": category.pk})
+                eligible = eligible and start <= now < end
                 self.assertEqual(result.status_code, 200 if eligible else 400)
                 self.assertEqual(result.json()["success"], eligible)
 
@@ -76,7 +77,7 @@ class HomepageIntegrationTests(TestCase):
 
     def test_past_calendar_and_custom_countdown_with_empty_catalogue(self):
         now = timezone.now()
-        Seminar.objects.create(date=now - timedelta(days=4), title="Earlier meeting")
+        Seminar.objects.create(is_published=True, date=now - timedelta(days=4), title="Earlier meeting")
         WebsiteContent.objects.create(countdown_mode="custom", countdown_target=now + timedelta(days=3))
         home = self.client.get("/")
         self.assertFalse(home.context["events"])

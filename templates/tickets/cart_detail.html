@@ -7,7 +7,7 @@
 <div class="sheet">
   {% for item in cart_items %}
     <div class="line">
-      <div><b>{{ item.ticket_category.seminar.title }}</b><p>{{ item.quantity }} × {{ item.ticket_category.name }} · {{ item.ticket_category.price|idr_format }}</p></div>
+      <div>{% if not item.ticket_category.can_register %}<strong>Unavailable · Remove to continue</strong>{% else %}<b>{{ item.ticket_category.seminar.title }}</b><p>{{ item.quantity }} × {{ item.ticket_category.name }} · {{ item.ticket_category.price|idr_format }}</p>{% endif %}</div>
       <div><b>{{ item.total_price|idr_format }}</b><form method="post" action="{% url 'remove_from_cart' item.pk %}">{% csrf_token %}<button class="remove">Remove</button></form></div>
     </div>
   {% empty %}<p>Your cart is empty.</p>{% endfor %}

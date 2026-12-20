@@ -27,6 +27,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView, DetailView, TemplateView
 from openpyxl.workbook import Workbook
 
+from .public_pages import event_metadata
 from .content import (contacts, countdown_for, faculty_context, public_speeches, public_sponsors,
                       text, venue_info, website_content)
 from .forms import (
@@ -327,7 +328,7 @@ def upcoming_events():
     # MySQL DATE(CONVERT_TZ(...)) is NULL without named timezone tables.
     jakarta = ZoneInfo("Asia/Jakarta")
     midnight = datetime.datetime.combine(timezone.localdate(timezone=jakarta), datetime.time.min, jakarta)
-    return Seminar.objects.filter(
+    return Seminar.objects.filter(is_published=True).filter(
         Q(end_date__gte=midnight) | Q(end_date__isnull=True, date__gte=midnight)
     )
 
@@ -335,8 +336,10 @@ def upcoming_events():
 def programme(events, query):
     if query:
         events = events.filter(Q(title__icontains=query) | Q(short_title__icontains=query))
-    categories = TicketCategory.objects.order_by("display_order", "pk")
-    return events.annotate(min_price=Min("ticket_categories__price")).prefetch_related(
+    categories = TicketCategory.objects.filter(is_published=True).order_by("display_order", "pk")
+    return events.filter(is_published=True).annotate(
+        min_price=Min("ticket_categories__price", filter=Q(ticket_categories__is_published=True))
+    ).prefetch_related(
         Prefetch("ticket_categories", queryset=categories)
     ).order_by("display_order", "date", "pk")
 
@@ -412,7 +415,7 @@ class baseView(TemplateView):
 
         return {
             **directory(self.request),
-            "calendar": schedule(Seminar.objects.order_by("date", "pk")),
+            "calendar": schedule(Seminar.objects.filter(is_published=True).order_by("date", "pk")),
             "countdown": countdown_for(page, now),
             "photos": [photo for photo in photos if photo],
             **(faculty_context(page, featured=True) if enabled("show_faculty") else {}),
@@ -460,21 +463,28 @@ class CheckoutView(LoginRequiredMixin, View):
             messages.error(request, "Your cart is empty.")
             return redirect('cart_detail')
 
-        total = sum(item.total_price() for item in cart.cartitem_set.all())
-        return render(request, 'tickets/checkout.html', {'cart': cart, 'total': total})
+        items = cart.cartitem_set.select_related("ticket_category__seminar")
+        if any(not item.ticket_category.can_register for item in items):
+            messages.error(request, "Remove unavailable tickets before checkout.")
+            return redirect("cart_detail")
+        total = sum(item.total_price() for item in items)
+        return render(request, 'tickets/checkout.html', {'cart': cart, 'items': items, 'total': total})
 
     def post(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
                 cart = get_object_or_404(Cart.objects.select_for_update(), user=request.user)
                 cart_items = list(
-                    cart.cartitem_set.select_for_update().select_related("ticket_category").order_by("ticket_category_id")
+                    cart.cartitem_set.select_for_update().select_related("ticket_category__seminar").order_by("ticket_category_id")
                 )
 
                 if not cart_items:
                     messages.error(request, "Your cart is empty.")
                     return redirect('cart_detail')
 
+                if any(not item.ticket_category.can_register for item in cart_items):
+                    messages.error(request, "Registration changed. Remove unavailable tickets before checkout.")
+                    return redirect("cart_detail")
                 total = sum(item.total_price() for item in cart_items)
                 discount_code = None
                 if request.POST.get('discount_code_form') == "True":
@@ -487,7 +497,11 @@ class CheckoutView(LoginRequiredMixin, View):
                         return redirect('checkout')
                     total = discount_code.apply_discount(total)
 
-                order = Order.objects.create(user=request.user, invoice_total=round(total), discount_code=discount_code)
+                method = PaymentMethod.objects.last()
+                order = Order.objects.create(
+                    user=request.user, invoice_total=round(total), discount_code=discount_code,
+                    payment_instructions=method.pay_method if method else "",
+                )
 
                 # Create OrderItems from CartItems and update ticket categories
                 for cart_item in cart_items:
@@ -534,7 +548,7 @@ def invoice_page(request, order, form=None):
     context = {
         "order": order, "items": items, "subtotal": subtotal, "discount": subtotal - total,
         "total": total, "documents": documents, "form": form or PaymentProofForm(),
-        "payment_method": PaymentMethod.objects.last(),
+        "payment_instructions": order.payment_instructions,
     }
     if request.method == "GET" and request.GET.get("download") == "1":
         response = render(request, "tickets/invoice_download.html", context)
@@ -635,7 +649,10 @@ def apply_discount(request):
             return JsonResponse({'success': False, 'message': 'Invalid discount request.'}, status=400)
         discount_code = data.get('discount_code', '')
         cart = get_object_or_404(Cart, user=request.user)
-        total = sum(item.total_price() for item in cart.cartitem_set.all())
+        items = cart.cartitem_set.select_related("ticket_category__seminar")
+        if any(not item.ticket_category.can_register for item in items):
+            return JsonResponse({"success": False, "message": "Remove unavailable tickets before checkout."}, status=400)
+        total = sum(item.total_price() for item in items)
 
         try:
             discount = DiscountCode.objects.get(code=discount_code, discount_percentage__range=(0, 100))
@@ -950,12 +967,14 @@ def order_history(request):
 
 class SeminarDetailView(DetailView):
     model = Seminar
+    queryset = Seminar.objects.filter(is_published=True)
     template_name = 'tickets/ticket_detail.html'
     context_object_name = 'seminar'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ticket_categories"] = self.object.ticket_categories.order_by("display_order", "pk")
+        context.update(event_metadata(self.object))
+        context["ticket_categories"] = self.object.ticket_categories.filter(is_published=True).order_by("display_order", "pk")
         context["past"] = not upcoming_events().filter(pk=self.object.pk).exists()
         return context
 
@@ -1004,8 +1023,10 @@ class AddToCartView(View):
         with transaction.atomic():
             cart, _ = Cart.objects.select_for_update().get_or_create(user=request.user)
             ticket_category = get_object_or_404(
-                TicketCategory.objects.select_for_update(), pk=category_id, seminar_id=kwargs["seminar_id"]
+                TicketCategory.objects.select_for_update().select_related("seminar"), pk=category_id, seminar_id=kwargs["seminar_id"]
             )
+            if not ticket_category.can_register:
+                return JsonResponse({"success": False, "message": "Registration unavailable."}, status=400)
             if ticket_category.remaining_seats < quantity:
                 return JsonResponse({"success": False, "message": "Not enough remaining seats"})
             cart_item, created = CartItem.objects.get_or_create(

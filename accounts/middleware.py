@@ -16,7 +16,7 @@ class RequireProfileCompleteMiddleware:
                 user.Nomor_telpon,
             ]):
                 complete_profile_url = reverse("complete_profile")
-                if request.path != complete_profile_url:
+                if request.path not in (complete_profile_url, reverse("privacy"), reverse("robots"), reverse("sitemap")):
                     return redirect("complete_profile")
 
         return self.get_response(request)

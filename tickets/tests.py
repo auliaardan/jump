@@ -41,13 +41,13 @@ class BookingTests(ParticipantTests):
         super().setUpTestData()
         cls.staff = participant("committee", staff=True)
         cls.workshop = Seminar.objects.create(
-            title="Workshop", date=timezone.now() + timedelta(days=7), category=Seminar.WORKSHOP,
+            is_published=True, title="Workshop", date=timezone.now() + timedelta(days=7), category=Seminar.WORKSHOP,
         )
         cls.student = TicketCategory.objects.create(
-            seminar=cls.workshop, name="Student", price=Decimal("100000"), available_seats=5,
+            is_published=True, seminar=cls.workshop, name="Student", price=Decimal("100000"), available_seats=5,
         )
         cls.regular = TicketCategory.objects.create(
-            seminar=cls.workshop, name="Regular", price=Decimal("250000"), available_seats=2,
+            is_published=True, seminar=cls.workshop, name="Regular", price=Decimal("250000"), available_seats=2,
         )
 
     def add(self, quantity, category=None):
@@ -131,8 +131,8 @@ class BookingTests(ParticipantTests):
         self.assert_rejected("invalid")
 
     def test_category_must_belong_to_requested_workshop(self):
-        another = Seminar.objects.create(title="Another seminar", date=timezone.now())
-        category = TicketCategory.objects.create(seminar=another, available_seats=2)
+        another = Seminar.objects.create(is_published=True, title="Another seminar", date=timezone.now())
+        category = TicketCategory.objects.create(is_published=True, seminar=another, available_seats=2)
         self.assert_rejected(1, category)
         category.refresh_from_db()
         self.assertEqual(category.reserved_seats, 0)

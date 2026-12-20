@@ -15,5 +15,7 @@
       <div><span>{{ category.name }}</span><strong>{{ category.price|idr_format }} · {% if category.remaining_seats > 0 %}{{ category.remaining_seats }} seats left{% else %}Sold out{% endif %}</strong></div>
     {% empty %}<div>Registration not yet open</div>{% endfor %}
   </div>
+  {% if event.registration_status == "Scheduled" %}<p>Registration opens {{ event.registration_opens_at|date:"j F Y, H:i" }} WIB</p>
+  {% elif event.registration_status == "Closed" %}<p>Registration closed</p>{% endif %}
   <a class="btn btn-primary" href="{% url 'seminar_detail' event.pk %}">View registration options <span class="ne" aria-hidden="true">→</span></a>
 </div>

@@ -8,7 +8,9 @@
   <div class="wrap hero-content">
     <div class="hero-kicker">Jakarta Urology Medical Update</div>
     <h1 class="hero-logo" id="heroLogo">
-      <img id="mainLogo" src="{% static 'jump/jump.webp' %}" alt="JUMP 2027 — Jakarta Urology Medical Update">
+      <img id="mainLogo" width="1440" height="698" fetchpriority="high"
+           srcset="{% static 'jump/jump-mobile.webp' %} 800w, {% static 'jump/jump.webp' %} 1440w"
+           sizes="(max-width: 800px) 88vw, 720px" src="{% static 'jump/jump.webp' %}" alt="JUMP 2027 — Jakarta Urology Medical Update">
     </h1>
     <p class="hero-meta">{{ period|default:"Jakarta · Indonesia" }}</p>
     <p class="hero-sub">{{ website.hero_description|editorial_text|default:"A space for scientific exchange, clinical learning and the urology community."|linebreaksbr }}</p>

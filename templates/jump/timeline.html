@@ -5,7 +5,7 @@
   <div class="timeline-grid">
     <div class="calendar" data-start="{{ next_event.date|date:'Y-m' }}">
       <h3 class="calendar-title" aria-live="polite"></h3>
-      <div class="months">{% for month in months %}<button type="button" class="month" aria-label="{{ month|date:'F Y' }}" data-month="{{ month|date:'Y-m' }}">{{ month|date:"M Y" }}</button>{% endfor %}</div>
+      <div class="months">{% for month in months %}<button type="button" class="month" data-label="{{ month|date:'F Y' }}" data-month="{{ month|date:'Y-m' }}">{{ month|date:"M Y" }}</button>{% endfor %}</div>
       <div class="days"></div>
       {% for event in events %}
         <a class="schedule-link" data-date="{{ event.date|date:'Y-m-d' }}" href="{% url 'seminar_detail' event.pk %}"><b>{{ event.date|date:"j M" }}</b> <span>{{ event.title }}<br><small>{{ event.date|date:"H:i" }} WIB · {{ event.location|default:"Venue pending" }}</small></span></a>

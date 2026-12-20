@@ -27,8 +27,8 @@ class InvoiceTests(TestCase):
         )
         cls.categories = []
         for kind in [Seminar.SEMINAR, Seminar.WORKSHOP]:
-            event = Seminar.objects.create(title=kind, category=kind, date=now + timedelta(days=1))
-            cls.categories.append(TicketCategory.objects.create(seminar=event, price=50000, available_seats=5))
+            event = Seminar.objects.create(is_published=True, title=kind, category=kind, date=now + timedelta(days=1))
+            cls.categories.append(TicketCategory.objects.create(is_published=True, seminar=event, price=50000, available_seats=5))
 
     def setUp(self):
         self.client.force_login(self.buyer)

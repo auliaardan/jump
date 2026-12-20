@@ -168,7 +168,7 @@
       button.classList.toggle("active", button === tab);
       button.setAttribute("aria-pressed", String(button === tab));
     }
-    document.querySelector(".calendar-title").textContent = tab.getAttribute("aria-label");
+    document.querySelector(".calendar-title").textContent = tab.dataset.label;
     const days = document.querySelector(".days");
     days.replaceChildren();
     const addCell = (value, style) => {

@@ -1,5 +1,6 @@
 {% extends 'jump/account.html' %}
 {% block title %}Create account{% endblock %}
 {% block heading %}Create your account.{% endblock %}
+{% block intro %}<p>See how we use your information in our <a class="textlink" href="{% url 'privacy' %}">privacy notice</a>.</p>{% endblock %}
 {% block action %}Create account{% endblock %}
 {% block links %}<p>Already registered? <a href="{% url 'login' %}">Sign in</a></p>{% endblock %}

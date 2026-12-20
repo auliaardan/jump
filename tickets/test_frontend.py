@@ -22,12 +22,12 @@ class ProgrammeTests(TestCase):
     def test_workshop_search_and_complete_title(self):
         title = "Long workshop title " * 8 + "with advanced techniques"
         event = Seminar.objects.create(
-            category=Seminar.WORKSHOP, title=title, date=timezone.now() + timedelta(days=14),
+            is_published=True, category=Seminar.WORKSHOP, title=title, date=timezone.now() + timedelta(days=14),
             location="Test Hall",
         )
         Seminar.objects.filter(pk=event.pk).update(image="seminar_images/workshop.jpg")
         event.refresh_from_db()
-        TicketCategory.objects.create(seminar=event, price=125000, available_seats=7)
+        TicketCategory.objects.create(is_published=True, seminar=event, price=125000, available_seats=7)
         WelcomingSpeech.objects.create(is_published=True, name="Test Chair", title="Chair", speech="Welcome to our event")
         for route in ("seminar_list", "workshop_page", "registration"):
             with self.subTest(route=route):
@@ -40,8 +40,8 @@ class ProgrammeTests(TestCase):
         self.assertNotContains(self.client.get(reverse("registration"), {"search": "unrelated"}), title)
 
     def test_past_event_retains_details_but_is_not_for_sale(self):
-        event = Seminar.objects.create(title="Previous meeting", date=timezone.now() - timedelta(days=7))
-        category = TicketCategory.objects.create(seminar=event)
+        event = Seminar.objects.create(is_published=True, title="Previous meeting", date=timezone.now() - timedelta(days=7))
+        category = TicketCategory.objects.create(is_published=True, seminar=event)
         self.assertNotContains(self.client.get(reverse("registration")), event.title)
         self.assertContains(self.client.get("/"), event.title)
         self.client.force_login(participant("reader"))
@@ -55,8 +55,8 @@ class ParticipantPageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = participant("attendee")
-        cls.event = Seminar.objects.create(title="Training", date=timezone.now() + timedelta(days=7))
-        cls.category = TicketCategory.objects.create(seminar=cls.event, price=245000, available_seats=3)
+        cls.event = Seminar.objects.create(is_published=True, title="Training", date=timezone.now() + timedelta(days=7))
+        cls.category = TicketCategory.objects.create(is_published=True, seminar=cls.event, price=245000, available_seats=3)
 
     def test_cart_removal_requires_post_and_csrf(self):
         client = Client(enforce_csrf_checks=True)
@@ -108,19 +108,19 @@ class ProgrammePresentationTests(TestCase):
     def setUpTestData(cls):
         start = timezone.now() + timedelta(days=15)
         cls.early = Seminar.objects.create(
-            category=Seminar.WORKSHOP, title="Earlier workshop", date=start, display_order=10,
+            is_published=True, category=Seminar.WORKSHOP, title="Earlier workshop", date=start, display_order=10,
         )
         cls.featured = Seminar.objects.create(
-            category=Seminar.WORKSHOP, title="Official scientific workshop title", short_title="Clinical skills",
+            is_published=True, category=Seminar.WORKSHOP, title="Official scientific workshop title", short_title="Clinical skills",
             subtitle="Interpreting complex findings", date=start + timedelta(days=2), location="East Hall",
             display_order=1, registration_opens_at=start,
         )
         cls.tied = Seminar.objects.create(
-            category=Seminar.WORKSHOP, title="Same date workshop", date=start, display_order=10,
+            is_published=True, category=Seminar.WORKSHOP, title="Same date workshop", date=start, display_order=10,
         )
         cls.categories = [
             TicketCategory.objects.create(
-                seminar=cls.featured, name=name, price=price, display_order=position, available_seats=4,
+                is_published=True, seminar=cls.featured, name=name, price=price, display_order=position, available_seats=4,
             )
             for name, price, position in (("Specialist", 200000, 2), ("Trainee", 150000, 1), ("Fellow", 100000, 1))
         ]
@@ -181,7 +181,7 @@ class ProgrammePresentationTests(TestCase):
         choices = ManualTicketUploadForm().fields["ticket_category"].queryset
         self.assertEqual(list(choices), [fellow, trainee, specialist])
 
-    def test_metadata_does_not_gate_booking_or_rename_formal_records(self):
+    def test_scheduled_event_opens_without_renaming_formal_records(self):
         event = self.featured
         user = participant("programme-buyer")
         self.client.force_login(user)
@@ -189,7 +189,11 @@ class ProgrammePresentationTests(TestCase):
         response = self.client.post(reverse("add_to_cart", args=[event.pk]), {
             "quantity": 1, "ticket_category_id": category.pk,
         })
-        self.assertTrue(response.json()["success"])
+        self.assertFalse(response.json()["success"])
+        Seminar.objects.filter(pk=event.pk).update(registration_opens_at=timezone.now())
+        self.assertTrue(self.client.post(reverse("add_to_cart", args=[event.pk]), {
+            "quantity": 1, "ticket_category_id": category.pk,
+        }).json()["success"])
         order = Order.objects.create(user=user, is_confirmed=True)
         item = OrderItem.objects.create(order=order, ticket_category=category, price=category.price)
         ticket = Ticket.objects.create(order=order, order_item=item)
@@ -243,8 +247,8 @@ class ParticipantNavigationTests(TestCase):
     def test_browse_and_qr_highlight_parent_links(self):
         user = participant("ticket-holder")
         self.client.force_login(user)
-        event = Seminar.objects.create(title="Test workshop", date=timezone.now())
-        category = TicketCategory.objects.create(seminar=event)
+        event = Seminar.objects.create(is_published=True, title="Test workshop", date=timezone.now())
+        category = TicketCategory.objects.create(is_published=True, seminar=event)
         order = Order.objects.create(user=user, is_confirmed=True)
         item = OrderItem.objects.create(order=order, ticket_category=category, price=category.price)
         ticket = Ticket.objects.create(order=order, order_item=item)

@@ -22,6 +22,8 @@ def committee_links(request):
         ("Orders & verification", "committee_orders"),
         ("Workshop capacity", "committee_capacity"),
         ("Programme management", "programme"),
+        ("Discount codes", "discounts"),
+        ("Payment instructions", "payments"),
         ("Sponsors", "sponsors"),
         ("Website content", "committee_website"),
         ("Faculty", "faculty"),
@@ -33,7 +35,7 @@ def committee_links(request):
     ]
 
     def url(route):
-        if route in ("programme", "sponsors", "faculty", "speeches"):
+        if route in ("discounts", "payments", "programme", "sponsors", "faculty", "speeches"):
             return reverse("committee_manage", args=[route])
         return reverse(route)
 

@@ -1,0 +1,19 @@
+{% extends 'jump/portal.html' %}
+{% block title %}Privacy notice{% endblock %}
+{% block section %}Participant information{% endblock %}
+{% block heading %}Privacy notice{% endblock %}
+{% block panel %}
+<article class="sheet">
+  <h2>What we collect and why</h2>
+  <p>JUMP uses your account, contact details, institution and identification number (NIK) to identify participants, manage registration and communicate about the event. Orders, payment documents, tickets and check-ins support payment verification and attendance records.</p>
+  <p>If you enter the scientific competition, the committee uses the author information and files or links you provide to review and organise submissions. Remove patient identifiers and unrelated personal or financial information before uploading. Share documents only with the intended reviewers.</p>
+  <h2>Access and external services</h2>
+  <p>Committee staff can review records and export registration and attendance information. Hosting and email services process information to deliver the site and its messages. Session and security cookies support sign-in, the cart and form protection.</p>
+  <p>Google sign-in, linked files, maps, WhatsApp and sponsor videos use external services with their own privacy policies. Opening external links or loading embedded content can share your IP address and browser information with those services.</p>
+  <h2>Access, correction and deletion</h2>
+  <p>You can review your details in <a class="textlink" href="{% url 'profile' %}">My profile</a>. To ask about retention, request a copy, correct a record or request deletion, contact the JUMP committee using your registered email. Payment or attendance records may need to be retained for accounting or legal reasons.</p>
+  {% for entry in emails %}<p><a class="textlink" href="mailto:{{ entry.email }}">{{ entry.email }}</a></p>{% endfor %}
+  {% for entry in phones %}<p><a class="textlink" href="https://wa.me/{{ entry.digits }}">{{ entry.name }} · {{ entry.number }}</a></p>{% endfor %}
+  <p>Do not send your password, identification documents or bank details in an initial request.</p>
+</article>
+{% endblock %}

@@ -9,7 +9,7 @@ from django.views.decorators.http import require_http_methods
 
 from .committee_forms import (
     CONTENT_GROUPS, TIERS, CategoryForms, CompetitionImageForm, EmailForm, EventForm, FacultyForm,
-    GuidelineForm, PhoneForm, SpeechForm, SponsorForm, content_form,
+    DiscountForm, PaymentForm, GuidelineForm, PhoneForm, SpeechForm, SponsorForm, content_form,
 )
 from .models import ImageForPage, Seminar, TicketCategory, WebsiteContent, WelcomingSpeech
 
@@ -19,6 +19,8 @@ SCIENCE_SECTIONS = {
 }
 SECTIONS = {
     **SCIENCE_SECTIONS,
+    "discounts": ("Discount codes", "discount code", DiscountForm),
+    "payments": ("Payment instructions", "payment instructions", PaymentForm),
     "programme": ("Programme management", "event", EventForm),
     "sponsors": ("Sponsors", "sponsor", SponsorForm),
     "faculty": ("Faculty", "faculty member", FacultyForm),
@@ -91,7 +93,12 @@ def manage(request, section):
         with transaction.atomic():
             data = request.POST if request.method == "POST" else None
             editable = rows.select_for_update() if data is not None else rows
-            instance = model() if creating else get_object_or_404(editable, pk=edit)
+            if section == "payments":
+                instance = editable.last() or model(pay_method="")
+                if creating != (instance.pk is None) or (not creating and str(instance.pk) != edit):
+                    raise Http404
+            else:
+                instance = model() if creating else get_object_or_404(editable, pk=edit)
             if data is not None and "confirm_remove" in data:
                 if creating or section not in SCIENCE_SECTIONS or data["confirm_remove"] != str(instance.pk):
                     raise Http404
@@ -148,6 +155,10 @@ def manage(request, section):
             context.update(form=form, categories=categories,
                            editor_title=("Add " if creating else "Edit ") + noun)
 
+    if section in ("discounts", "payments"):
+        return render(request, "committee/finance.html", {
+            **context, "records": rows.order_by("-pk") if section == "discounts" else rows.order_by("-pk")[:1],
+        })
     if section in SCIENCE_SECTIONS:
         return render(request, "committee/science.html", {**context, "records": rows.order_by("pk")})
     if section == "programme":

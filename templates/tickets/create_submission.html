@@ -8,6 +8,7 @@
   <p>Registered for the symposium · {{ form.instance.already_registered|yesno:"Yes,No" }}</p>
   <p>Deadline · {{ scicom_media_deadline_label }}</p>
   <p>Use a Google Drive link that the committee can open. Changing entry type reloads this form.</p>
+  <p>Remove patient identifiers before sharing files. <a class="textlink" href="{% url 'privacy' %}">Privacy notice</a></p>
   <form method="post">
     {% csrf_token %}
     {% include 'jump/fields.html' %}

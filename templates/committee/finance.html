@@ -1,0 +1,28 @@
+{% extends "committee/base.html" %}
+{% block subtitle %}Registration and invoicing · Jakarta time (WIB){% endblock %}
+{% block content %}
+<section class="panel">
+{% if section == "payments" %}
+  <h2>Bank transfer</h2>
+  <p class="notice">Verify the account details before saving. Only new invoices will use these instructions.</p>
+  {% for row in records %}
+    {{ row.pay_method|linebreaks }}
+    <a class="button primary" href="?edit={{ row.pk }}">Edit instructions</a>
+  {% empty %}<a class="button primary" href="?edit=new">Add instructions</a>{% endfor %}
+{% else %}
+  <div class="panelhead"><h2>Registration discounts</h2><a class="button primary" href="?edit=new">Add discount code</a></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Code</th><th>Discount</th><th>Valid from</th><th>Valid through</th><th>Used / limit</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for row in records %}
+        <tr><th scope="row">{{ row.code }}</th><td>{{ row.discount_percentage }}%</td>
+          <td>{{ row.valid_from|date:"j M Y H:i" }}</td><td>{{ row.valid_to|date:"j M Y H:i" }}</td>
+          <td>{{ row.used_count }} / {{ row.usage_limit }}</td><td>{{ row.is_valid|yesno:"Active,Inactive" }}</td>
+          <td><a class="button" href="?edit={{ row.pk }}" aria-label="Edit {{ row.code }}">Edit</a></td></tr>
+      {% empty %}<tr><td colspan="7">No discount codes yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+{% endif %}
+</section>
+{% include "committee/editor.html" %}
+{% endblock %}

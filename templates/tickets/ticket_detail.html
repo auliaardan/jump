@@ -7,15 +7,17 @@
 <div class="sheet event-summary">
   {% if seminar.image %}<a href="{{ seminar.image.url }}" target="_blank" rel="noopener"><img class="feature" src="{{ seminar.image.url }}" alt="Event poster"></a>{% endif %}
   <div>
-  {% if seminar.subtitle.strip %}<h3 class="programme-subtitle">{{ seminar.subtitle }}</h3>{% endif %}
+  {% if seminar.subtitle.strip %}<h2 class="programme-subtitle">{{ seminar.subtitle }}</h2>{% endif %}
   <p><b>{% include 'jump/date.html' with event=seminar %}</b><br>{{ seminar.location|default_if_none:"" }}</p>
   {{ seminar.description|editorial_text|linebreaks }}
   </div>
 </div>
 <div class="sheet">
-  {% if past %}<h3>Registration closed</h3>
+  {% if seminar.registration_status == "Scheduled" %}<h2>Registration opens {{ seminar.registration_opens_at|date:"j F Y, H:i" }} WIB</h2>
+  {% elif seminar.registration_status == "Closed" %}<h2>Registration closed</h2>
   {% else %}
-  <h3>Choose your ticket</h3>
+  <h2>Choose your ticket</h2>
+  {% if seminar.registration_closes_at %}<p>Registration closes {{ seminar.registration_closes_at|date:"j F Y, H:i" }} WIB</p>{% endif %}
   {% for category in ticket_categories %}
     <form class="line add-ticket" method="post" action="{% url 'add_to_cart' seminar.pk %}">
       {% csrf_token %}

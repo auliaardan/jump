@@ -1,9 +1,6 @@
 # Phase 02A.2 programme and ticket category metadata
 
-**Publication and registration windows do not control access yet.** A draft
-can still appear publicly, contribute to minimum prices and accept bookings.
-Do not use these fields to withdraw an event or schedule sales. This increment
-adds no committee controls and leaves current booking rules in place.
+For current publication and registration behaviour see [the committee guide](committee-dashboard.md). This note describes the original schema transition.
 
 ## Schema and transition
 

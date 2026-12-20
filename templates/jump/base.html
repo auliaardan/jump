@@ -6,7 +6,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Jakarta Urology Medical Update{% endblock %} · JUMP 2027</title>
-  <link rel="icon" href="{% static 'images/favicon.ico' %}">
+  {% include 'jump/icons.html' %}
+  {% if canonical %}
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ canonical }}">
+    <meta property="og:title" content="{% if seminar %}{{ seminar.title }} · {% endif %}Jakarta Urology Medical Update 2027">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ canonical }}">
+    <meta property="og:image" content="{{ share_image }}">
+    {% if event_json %}<script type="application/ld+json">{{ event_json|safe }}</script>{% endif %}
+  {% else %}<meta name="robots" content="noindex,nofollow">{% endif %}
   <link rel="stylesheet" href="{% static 'jump/conference.css' %}">
   <link rel="stylesheet" href="{% static 'jump/site.css' %}">
   <script defer src="{% static 'jump/flow.js' %}"></script>
@@ -17,7 +27,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav" id="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="{{ home }}"><img src="{% static 'jump/jump.webp' %}" alt="JUMP 2027 home"></a>
+    <a class="brand" href="{{ home }}"><img src="{% static 'jump/jump-small.webp' %}" width="510" height="247" alt="JUMP 2027 home"></a>
     <div class="header-institutions">{% include 'jump/marks.html' %}</div>
     <nav class="navlinks" id="navlinks" aria-label="Main navigation">
       <a href="{% url 'scicom_page' %}">Scientific competition</a>
@@ -57,13 +67,13 @@
 <footer class="footer"><div class="wrap">
   <div class="foot-grid">
     <div>
-      <img class="foot-logo" src="{% static 'jump/jump.webp' %}" alt="JUMP 2027">
+      <img loading="lazy" class="foot-logo" src="{% static 'jump/jump-small.webp' %}" width="510" height="247" alt="JUMP 2027">
       <p class="small">Jakarta Urology Medical Update{% if period %}<br>{{ period }}{% endif %}</p>
       {% if emails %}<a href="mailto:{{ emails.0.email }}">{{ emails.0.email }}</a>{% endif %}
       {% if phones %}<a href="https://wa.me/{{ phones.0.digits }}">WhatsApp · {{ phones.0.number }}</a>{% endif %}
     </div>
     <div>
-      <h3>Explore</h3>
+      <h2>Explore</h2>
       <a href="{{ home }}#about">About JUMP</a>
       <a href="{{ home }}#symposium">Symposium</a>
       <a href="{{ home }}#workshops">Workshops</a>
@@ -73,7 +83,8 @@
       {% include 'jump/section_links.html' %}
     </div>
     <div>
-      <h3>Participants</h3>
+      <h2>Participants</h2>
+      <a href="{% url 'privacy' %}">Privacy notice</a>
       <a href="{% url 'registration' %}">Registration</a>
       <a href="{% url 'cart_detail' %}">Cart</a>
       <a href="{% url 'order_history' %}">My Purchase</a>

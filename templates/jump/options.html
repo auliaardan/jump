@@ -6,6 +6,6 @@
     {% if event.subtitle.strip %}<p class="programme-subtitle">{{ event.subtitle }}</p>{% endif %}
     <p>{% include 'jump/date.html' %}{% if event.location %} · {{ event.location }}{% endif %}</p>
   </div>
-  <span>{% if event.min_price == None %}Coming soon{% elif event.total_remaining_seats > 0 %}From {{ event.min_price|idr_format }}{% else %}Sold out{% endif %} <span class="ne" aria-hidden="true">→</span></span>
+  <span>{% if event.registration_status == "Scheduled" %}Opens {{ event.registration_opens_at|date:"j M, H:i" }} WIB{% elif event.registration_status == "Closed" %}Closed{% elif event.min_price == None %}Coming soon{% elif event.total_remaining_seats > 0 %}From {{ event.min_price|idr_format }}{% else %}Sold out{% endif %} <span class="ne" aria-hidden="true">→</span></span>
 </a>
 {% endfor %}

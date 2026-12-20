@@ -4,7 +4,7 @@ from django.core.validators import FileExtensionValidator
 from django.forms import inlineformset_factory, modelform_factory
 
 from .models import (
-    ImageForPage, Seminar, Sponsor, SymposiumFaculty, TicketCategory, WebsiteContent,
+    DiscountCode, PaymentMethod, ImageForPage, Seminar, Sponsor, SymposiumFaculty, TicketCategory, WebsiteContent,
     WelcomingSpeech, WhatsAppNumber, email_contact, scicom_rules,
 )
 
@@ -215,3 +215,36 @@ def content_form(group):
         widgets={"countdown_target": local_datetime(), "whatsapp_numbers": forms.CheckboxSelectMultiple(),
                  "email_contact": forms.CheckboxSelectMultiple()},
     )
+
+
+class DiscountForm(forms.ModelForm):
+    discount_percentage = forms.DecimalField(min_value=0, max_value=100, decimal_places=2)
+
+    class Meta:
+        model = DiscountCode
+        fields = ("code", "discount_percentage", "valid_from", "valid_to", "usage_limit")
+        widgets = {"valid_from": local_datetime(), "valid_to": local_datetime()}
+        labels = {"valid_from": "Valid from (WIB)", "valid_to": "Valid through (WIB)"}
+        help_texts = {"usage_limit": "Set the limit to the number already used to stop further use."}
+
+    def clean_code(self):
+        code = self.cleaned_data["code"]
+        if DiscountCode.objects.exclude(pk=self.instance.pk).filter(code__iexact=code).exists():
+            raise forms.ValidationError("That code already exists.")
+        return code
+
+    def clean(self):
+        data = super().clean()
+        if data.get("valid_from") and data.get("valid_to") and data["valid_to"] <= data["valid_from"]:
+            self.add_error("valid_to", "Choose an end after the start.")
+        if data.get("usage_limit", self.instance.used_count) < self.instance.used_count:
+            self.add_error("usage_limit", "The limit cannot be below the number already used.")
+        return data
+
+
+class PaymentForm(forms.ModelForm):
+    class Meta:
+        model = PaymentMethod
+        fields = ("pay_method",)
+        labels = {"pay_method": "Bank transfer instructions for new invoices"}
+        widgets = {"pay_method": forms.Textarea(attrs={"rows": 8})}

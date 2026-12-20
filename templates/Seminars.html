@@ -1,6 +1,7 @@
 {% extends 'jump/base.html' %}
 {% block title %}Symposium{% endblock %}
 {% block content %}
+<h1 class="sr-heading">Symposium</h1>
 {% include 'jump/symposium.html' %}
 {% if not symposia %}<div class="section wrap"><h2>Symposium</h2><p class="copy">No upcoming symposium dates.</p>{% if symposium_intro %}<p class="copy">{{ symposium_intro|linebreaksbr }}</p>{% endif %}</div>{% endif %}
 {% if website %}

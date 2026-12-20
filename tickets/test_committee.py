@@ -202,6 +202,7 @@ class CommitteeTests(TestCase):
         self.assertContains(self.client.get(manage("faculty", "new")), "Show on homepage")
 
     def test_retired_fields_are_preserved(self):
+        Seminar.objects.filter(pk=self.event.pk).update(is_published=True)
         page = WebsiteContent.objects.create(symposium_details="Legacy text", flyer_image="legacy.jpg",
                                              workshop_details="Archived workshop")
         self.assertEqual(self.client.get(self.website + "?edit=people").status_code, 404)

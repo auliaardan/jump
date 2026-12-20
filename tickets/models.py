@@ -460,6 +460,16 @@ class Seminar(models.Model):
         img.save(self.image.path, 'JPEG', quality=85, optimize=True)
 
     @property
+    def registration_status(self):
+        now = timezone.now()
+        if (not self.is_published or timezone.localdate(self.end_date or self.date) < timezone.localdate(now)
+                or (self.registration_closes_at and now >= self.registration_closes_at)):
+            return "Closed"
+        if self.registration_opens_at and now < self.registration_opens_at:
+            return "Scheduled"
+        return "Open"
+
+    @property
     def total_available_seats(self):
         return sum(category.available_seats for category in self.ticket_categories.all())
 
@@ -484,6 +494,10 @@ class TicketCategory(models.Model):
     @property
     def remaining_seats(self):
         return self.available_seats - (self.reserved_seats + self.booked_seats)
+
+    @property
+    def can_register(self):
+        return self.is_published and self.seminar.registration_status == "Open"
 
     def reserve_seats(self, quantity):
         if self.reserved_seats + quantity <= self.available_seats - self.booked_seats:
@@ -565,6 +579,7 @@ class Order(models.Model):
     is_confirmed = models.BooleanField(default=False)
     confirmation_date = models.DateTimeField(null=True, blank=True)
     # Null identifies registrations created before invoice-first checkout, including manual issuance.
+    payment_instructions = models.TextField(blank=True, default="", editable=False)
     invoice_total = models.DecimalField(max_digits=12, decimal_places=0, null=True, editable=False)
     discount_code = models.ForeignKey(DiscountCode, null=True, on_delete=models.SET_NULL, editable=False)
     cancelled_at = models.DateTimeField(null=True, editable=False)

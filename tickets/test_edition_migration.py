@@ -329,3 +329,15 @@ class EditionMigrationTests(TestCase):
         self.assertIsNone(after["tickets.Order"][0].pop("discount_code_id"))
         self.assertEqual(after["tickets.PaymentProof"][0].pop("document_type"), "payment")
         self.assertEqual(before, after)
+
+    def test_invoice_instructions_snapshot_uses_current_method(self):
+        old = self.migrate("0010_order_invoices")
+        user = old.get_model("accounts.CustomUser").objects.using(self.alias).create(username="historical")
+        old.get_model("tickets.Order").objects.using(self.alias).create(user_id=user.pk)
+        methods = old.get_model("tickets.PaymentMethod").objects.using(self.alias)
+        methods.create(pay_method="Previous")
+        methods.create(pay_method="Current")
+        new = self.migrate("0011_invoice_instructions")
+        methods.update(pay_method="Updated")
+        order = new.get_model("tickets.Order").objects.using(self.alias).get()
+        self.assertEqual(order.payment_instructions, "Current")

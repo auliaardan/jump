@@ -17,7 +17,7 @@
     <a class="button primary" href="?edit=new">Add {{ noun }} +</a>
   </div>
   {% if section == 'programme' %}
-    <p class="notice">Publication and registration dates are editorial settings. They do not restrict bookings. The automatic countdown uses published symposia.</p>
+    <p class="notice">Only published events and published ticket categories are public. Registration dates apply to cart and checkout. The automatic countdown uses published symposia.</p>
   {% elif section == 'sponsors' %}
     <p class="notice">Unpublished sponsors and empty tiers are omitted from public listings.</p>
   {% elif section == 'faculty' %}
@@ -79,7 +79,7 @@
           <td>{% if row.pk in selection %}Yes{% else %}No{% endif %}</td>
         {% endif %}
         {% if section != 'phones' and section != 'emails' %}
-          <td><span class="tag{% if row.is_published %} paid{% endif %}">{{ row.is_published|yesno:"Published,Unpublished" }}</span></td>
+          <td><span class="tag{% if row.is_published %} paid{% endif %}">{{ row.is_published|yesno:"Published,Unpublished" }}</span>{% if section == "programme" and row.is_published %}<div>Window · {{ row.registration_status }}</div>{% endif %}</td>
         {% endif %}
         <td><div class="editactions">
           <a class="button" href="?edit={{ row.pk }}">Edit</a>
