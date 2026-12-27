@@ -327,6 +327,7 @@ h3 {
   perspective: 1000px;
   isolation: isolate;
   will-change: transform;
+  transition: transform 0.35s ease-out;
   margin: 0 auto 20px;
 }
 .hero-logo:before {
@@ -1386,9 +1387,11 @@ h3 {
   color: #efb976;
 }
 .hero canvas {
-  background:
-    radial-gradient(ellipse at 15% 10%, #963b20, transparent 35%),
-    radial-gradient(ellipse at 75% 85%, #164245, transparent 45%), #0b1418;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.hero canvas.ready {
+  opacity: 1;
 }
 .hero-logo img {
   filter: drop-shadow(0 3px 0 #122225) drop-shadow(0 12px 12px #000c)
@@ -1562,13 +1565,28 @@ h3 {
   line-height: 1.5;
   font-weight: bold;
 }
+.speech-fold {
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+}
 .speech-body {
   color: #d1dedb;
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
   line-height: 1.8;
 }
 .speech-body p + p {
   margin-top: 1.1em;
+}
+.speech-fold.folded {
+  max-height: 10.8em; /* six lines */
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+.speech-toggle {
+  margin-top: 16px;
+  min-height: 44px;
+}
+.welcome-address {
+  scroll-margin-top: 100px;
 }
 .speech-sign {
   margin-top: 28px;

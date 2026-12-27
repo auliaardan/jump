@@ -35,6 +35,27 @@
     if (portrait.complete && !portrait.naturalWidth) portrait.remove();
   }
 
+  // Long welcome addresses start folded. Without JavaScript they stay open.
+  for (const toggle of all(".speech-toggle")) {
+    const speech = document.getElementById(toggle.getAttribute("aria-controls"));
+    const height = speech.scrollHeight;
+    speech.classList.add("folded");
+    // Folding away only a line or two isn't worth a click.
+    if (height < speech.clientHeight * 1.4) {
+      speech.classList.remove("folded");
+      continue;
+    }
+    toggle.hidden = false;
+    toggle.onclick = () => {
+      const open = !speech.classList.toggle("folded");
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? "Show less" : "Read more";
+      const card = toggle.closest(".welcome-address");
+      if (!open && card.getBoundingClientRect().top < 0)
+        card.scrollIntoView({ block: "start" });
+    };
+  }
+
   const participantMenu = document.querySelector(".participant-nav details");
   if (participantMenu) {
     const compact = matchMedia("(max-width: 900px)");

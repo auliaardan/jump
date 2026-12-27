@@ -1,6 +1,7 @@
 {% load static custom_filters %}
+<script defer src="{% static 'jump/fluid.js' %}"></script>
 <section class="hero" id="home">
-  <canvas id="waves" data-texture="{% static 'jump/flow.webp' %}" aria-hidden="true"></canvas>
+  <canvas id="waves" data-paintings="{% static 'jump/flow.webp' %} {% static 'jump/flow-ember.webp' %} {% static 'jump/flow-dusk.webp' %}" aria-hidden="true"></canvas>
   <div class="hero-grain"></div>
   <div class="hero-vignette"></div>
   <span class="hero-index" aria-hidden="true">JAKARTA · INDONESIA / 2027</span>
@@ -22,7 +23,7 @@
   <div class="hero-bottom">
     <div class="wrap">
       <a class="marker" href="#about"><span class="round-arrow" aria-hidden="true">↓</span> Scroll to discover</a>
-      <span class="edition"><span class="liquid-hint">Move to refract · </span>JUMP 2027</span>
+      <span class="edition"><span class="liquid-hint">Move to reveal · </span>JUMP 2027</span>
     </div>
   </div>
 </section>

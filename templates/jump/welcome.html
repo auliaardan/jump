@@ -24,7 +24,8 @@
             “{{ person.quote|linebreaksbr }}”
           </blockquote>
           {% endif %}
-          <div class="speech-body">{{ person.speech|linebreaks }}</div>
+          <div class="speech-fold" id="speech-{{ person.pk }}"><div class="speech-body">{{ person.speech|linebreaks }}</div></div>
+          <button class="textlink speech-toggle" type="button" hidden aria-expanded="false" aria-controls="speech-{{ person.pk }}" aria-describedby="speaker-{{ person.pk }}">Read more</button>
           <footer class="speech-sign">
             <strong>{{ person.name }}</strong>
             {% if person.title %}<span>{{ person.title }}</span>{% endif %}

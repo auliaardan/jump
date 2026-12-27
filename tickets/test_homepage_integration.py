@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .committee_forms import CONTENT_GROUPS, content_form
-from .models import ImageForPage, Seminar, SymposiumFaculty, TicketCategory, WebsiteContent, scicom_rules
+from .models import ImageForPage, Seminar, SymposiumFaculty, TicketCategory, WebsiteContent, WelcomingSpeech, scicom_rules
 from .tests import participant
 from .views import upcoming_events
 
@@ -65,6 +65,17 @@ class HomepageIntegrationTests(TestCase):
         directory = self.client.get("/faculties/")
         self.assertContains(directory, person.name)
         self.assertNotContains(directory, draft.name)
+
+    def test_long_welcome_address_can_be_folded(self):
+        page = WebsiteContent.objects.create()
+        speech = WelcomingSpeech.objects.create(name="Chair", speech="Opening line.\n\nClosing line.", is_published=True)
+        page.welcoming.add(speech)
+        home = self.client.get("/")
+        # The whole address is served; the script only reveals the control when it is long.
+        self.assertContains(home, "Closing line.")
+        self.assertContains(home, f'id="speech-{speech.pk}"')
+        self.assertContains(home, f'aria-controls="speech-{speech.pk}"')
+        self.assertContains(home, 'type="button" hidden aria-expanded="false"')
 
     def test_website_editors_match(self):
         request = RequestFactory().get("/admin/")
